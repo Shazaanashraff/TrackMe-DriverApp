@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, StatusBar, ScrollView, StyleSheet, Pressable } from 'react-native';
 // react-native's own SafeAreaView is a no-op on Android; only this one applies insets there.
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useLogout, useMeQuery, useMyEnrollmentKeyQuery } from '../hooks/auth';
 import { useMyVehicleQuery } from '../hooks/vehicle';
+import { connectSocket } from '../services/socket';
 import EnrollmentKeyCard from '../features/profile/EnrollmentKeyCard';
 import { theme } from '../theme';
 import AppText from '../components/ui/AppText';
@@ -31,13 +32,23 @@ const DetailItem = ({ icon, label, value, last }) => (
 );
 
 const DriverProfileScreen = ({ navigation }) => {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const logout = useLogout();
   const meQuery = useMeQuery();
   const profile = { ...(user || {}), ...(meQuery.data?.user || {}) };
   const keyQuery = useMyEnrollmentKeyQuery();
   const keyData = keyQuery.data?.data;
   const vehicleQuery = useMyVehicleQuery();
+  useEffect(() => {
+    if (!token) return undefined;
+    const socket = connectSocket(token);
+    const refreshAssignment = () => {
+      vehicleQuery.refetch?.();
+      keyQuery.refetch?.();
+    };
+    socket.on('driver:assignment', refreshAssignment);
+    return () => { socket.off('driver:assignment', refreshAssignment); };
+  }, [token, vehicleQuery.refetch, keyQuery.refetch]);
   const vehicle = vehicleQuery.data?.data || vehicleQuery.data || null;
   const loadingVehicle = vehicleQuery.isPending;
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);

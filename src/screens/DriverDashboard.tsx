@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useAuth } from '../context/AuthContext';
+import { connectSocket } from '../services/socket';
 import { useMyVehicleQuery } from '../hooks/vehicle';
 import { useRouteDetailsQuery } from '../hooks/route';
 import { useCustomRouteQuery, useRouteRecorder } from '../hooks/customRoute';
@@ -34,6 +35,7 @@ type Vehicle = {
   assignedRoute?: string;
   vehicleName?: string;
   registrationNumber?: string;
+  shuttle?: { _id: string; name: string; status: string; assignmentVersion: number } | null;
 };
 
 function unwrap<T>(response: unknown): T {
@@ -55,6 +57,13 @@ const DriverDashboard = ({ navigation }: Props) => {
   const { user, token } = useAuth() as { user: { name?: string } | null; token: string | null };
 
   const myVehicleQuery = useMyVehicleQuery();
+  useEffect(() => {
+    if (!token) return undefined;
+    const socket = connectSocket(token);
+    const refreshAssignment = () => myVehicleQuery.refetch?.();
+    socket.on('driver:assignment', refreshAssignment);
+    return () => { socket.off('driver:assignment', refreshAssignment); };
+  }, [token, myVehicleQuery.refetch]);
   const vehicle = unwrap<Vehicle>(myVehicleQuery.data) as Vehicle | null;
   const vehicleId = vehicle?.vehicleId || vehicle?._id || '';
   const routeId = vehicle?.routeId || vehicle?.assignedRoute || '';
@@ -226,7 +235,7 @@ const DriverDashboard = ({ navigation }: Props) => {
         >
           <DutyHero
             firstName={firstName}
-            vehicleName={vehicle?.vehicleName}
+            vehicleName={vehicle?.shuttle?.name || vehicle?.vehicleName}
             status={session.status}
             isReconnecting={session.isReconnecting}
             connecting={connecting}
@@ -255,7 +264,9 @@ const DriverDashboard = ({ navigation }: Props) => {
             />
           ) : null}
 
-          <AppText variant="overline" color={theme.color.text.muted} style={styles.sectionTitle}>YOUR VEHICLE</AppText>
+          <AppText variant="overline" color={theme.color.text.muted} style={styles.sectionTitle}>
+            {vehicle?.shuttle ? `${vehicle.shuttle.name} · YOUR VEHICLE` : 'YOUR VEHICLE'}
+          </AppText>
           <VehicleCard vehicle={vehicle} />
 
           {qrBoarding ? (

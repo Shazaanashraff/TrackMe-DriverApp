@@ -116,6 +116,9 @@ jest.mock('../../features/dashboard/OnBoardCard', () => {
 jest.mock('../../features/dashboard/useSocketConnection', () => ({
   useSocketConnection: () => ({ connecting: false }),
 }));
+jest.mock('../../services/socket', () => ({
+  connectSocket: () => ({ on: jest.fn(), off: jest.fn() }),
+}));
 
 let mockBufferedCount = 0;
 const mockGetBufferedCount = jest.fn(() => mockBufferedCount);
