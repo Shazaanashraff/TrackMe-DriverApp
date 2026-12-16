@@ -22,6 +22,15 @@ Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASI
 
 ---
 
+## 2026-12-16: Driver picks Pickup or Drop (going to school / coming home)
+- **Branch:** feat/driver-pickup-drop
+- **Modules touched:** Home / custom-route recording ([ROUTE_MANAGEMENT.md](modules/ROUTE_MANAGEMENT.md))
+- **What changed:** a shuttle with a morning Pickup and an afternoon Drop journey now shows a Pickup / Drop choice on Home, preselected by time of day. The choice goes to the server with GO, so riders see the right route, and is repeated after a reconnect. Each journey records its own rides (the upload names the route), a missing journey can be set up from the app, and GO is refused until the chosen journey exists. Single-route vehicles and older backends see no change.
+- **Why:** the backend already supported separate pickup and drop routes (backend `feat/custom-route-pickup-drop`); the driver app had no way to use them.
+- **Tests:** new `journeys`, `JourneyPicker`, `SetUpJourneyCard` suites; additions to `CustomRouteCard`, `routeRecorder`, `customRoute` hook, `useTrackingSession`, `socket`, `api`, `DriverDashboard`.
+- **Docs updated:** ROUTE_MANAGEMENT.md, TESTING_GUIDE row.
+- **Follow-ups / known issues:** no mid-ride switch (the backend has `driver:set-direction`, not used yet); web-admin and user-app do not label Pickup/Drop yet; not tried on a device.
+
 ## 2026-12-16: Driver app refreshes when the shuttle assignment changes (merged from `wizz_latest`)
 - **Branch:** main (fast-forward of `wizz_latest`, commit `a6de09f`)
 - **Modules touched:** Home, profile ([DASHBOARD.md](modules/DASHBOARD.md))

@@ -14,6 +14,7 @@ describe('api surface stability', () => {
     'getCurrentCustomRoute',
     'submitCustomRouteRun',
     'discardCustomRouteRun',
+    'createCustomRouteLeg',
   ];
 
   it.each(expectedMethods)('exports %s as a function', (method) => {

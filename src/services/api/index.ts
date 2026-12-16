@@ -26,6 +26,7 @@ const api = {
   getCurrentCustomRoute: customRoutes.getCurrentCustomRoute,
   submitCustomRouteRun: customRoutes.submitCustomRouteRun,
   discardCustomRouteRun: customRoutes.discardCustomRouteRun,
+  createCustomRouteLeg: customRoutes.createCustomRouteLeg,
 
   // trips
   getDriverTrips: trips.getDriverTrips,

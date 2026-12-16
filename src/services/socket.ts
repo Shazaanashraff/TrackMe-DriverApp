@@ -264,7 +264,7 @@ export const emitLocation = (
 
 const START_ACK_TIMEOUT_MS = 5000;
 
-export const startTracking = (vehicleId: string, startedAt?: string): Promise<TrackingAck> => {
+export const startTracking = (vehicleId: string, startedAt?: string, direction?: string): Promise<TrackingAck> => {
   return new Promise((resolve) => {
     if (!socket || !socket.connected) {
       resolve({ success: false, error: 'Socket not connected', offline: true });
@@ -283,7 +283,13 @@ export const startTracking = (vehicleId: string, startedAt?: string): Promise<Tr
     // `startedAt` is only sent for a shift that was started offline and is now
     // reconnecting — it carries the real GO-press time so the backend records an
     // honest duration. A normal start omits it and the server stamps `now`.
-    const payload = startedAt ? { vehicleId, startedAt } : { vehicleId };
+    // `direction` (PICKUP or DROP) is the driver's own choice for a vehicle that runs both
+    // journeys; without it the server guesses from where the vehicle is and the time of day.
+    const payload = {
+      vehicleId,
+      ...(startedAt ? { startedAt } : {}),
+      ...(direction ? { direction } : {}),
+    };
     socket.emit('driver:start-tracking', payload, (response: TrackingAck) => {
       if (settled) return;
       settled = true;

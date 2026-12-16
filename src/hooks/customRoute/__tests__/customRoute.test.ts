@@ -2,7 +2,7 @@ import { renderHook, waitFor, act } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCustomRouteQuery, useRouteRecorder } from '../index';
+import { useCreateJourney, useCustomRouteQuery, useRouteRecorder } from '../index';
 import { qk } from '../../../lib/queryKeys';
 
 let fixListener: ((fix: { lat: number; lng: number; timestamp: number; accuracy?: number | null }) => void) | null = null;
@@ -21,6 +21,7 @@ jest.mock('../../../services/api', () => ({
   default: {
     getCurrentCustomRoute: jest.fn(),
     submitCustomRouteRun: jest.fn(),
+    createCustomRouteLeg: jest.fn(),
   },
 }));
 
@@ -35,6 +36,7 @@ import { getRecording, resetRecorder, readQueue } from '../../../services/routeR
 const mockApi = api as unknown as {
   getCurrentCustomRoute: jest.Mock;
   submitCustomRouteRun: jest.Mock;
+  createCustomRouteLeg: jest.Mock;
 };
 
 function makeWrapper() {
@@ -200,5 +202,48 @@ describe('useRouteRecorder', () => {
     expect(mockApi.submitCustomRouteRun.mock.calls[0][1].clientRunId).toBe('run-old');
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: qk.customRoute() }));
     expect(await readQueue()).toEqual([]);
+  });
+});
+
+describe('journeys (pickup and drop)', () => {
+  it('passes both journeys through from the server answer', async () => {
+    mockApi.getCurrentCustomRoute.mockResolvedValueOnce({
+      success: true,
+      data: {
+        routeId: 'CUST-P', status: 'RECORDING', requiredRuns: 5, acceptedRuns: 1,
+        legs: { pickup: { routeId: 'CUST-P', status: 'RECORDING', requiredRuns: 5, acceptedRuns: 1 }, drop: null },
+        canCreate: { pickup: false, drop: true },
+      },
+    });
+    const { wrapper } = makeWrapper();
+    const { result } = renderHook(() => useCustomRouteQuery(), { wrapper });
+    await waitFor(() => expect(result.current.data).not.toBeUndefined());
+    expect(result.current.data?.legs?.drop).toBeNull();
+    expect(result.current.data?.canCreate?.drop).toBe(true);
+  });
+
+  it('records a ride against the journey it was given and uploads that journey', async () => {
+    const { wrapper } = makeWrapper();
+    const { result } = renderHook(
+      () => useRouteRecorder({ enabled: true, onDuty: true, vehicleId: 'VH-1', routeId: 'CUST-DROP' }),
+      { wrapper }
+    );
+    await waitFor(() => expect(getRecording()?.routeId).toBe('CUST-DROP'));
+    act(() => { fixListener!(fix(0)); });
+    await act(async () => { await result.current.finish(); });
+    expect(mockApi.submitCustomRouteRun).toHaveBeenCalledWith(
+      'tok',
+      expect.objectContaining({ routeId: 'CUST-DROP' })
+    );
+  });
+
+  it('sets a journey up and reloads the progress', async () => {
+    mockApi.createCustomRouteLeg.mockResolvedValueOnce({ success: true, data: { routeId: 'CUST-D' } });
+    const { wrapper, qc } = makeWrapper();
+    const invalidate = jest.spyOn(qc, 'invalidateQueries');
+    const { result } = renderHook(() => useCreateJourney(), { wrapper });
+    await act(async () => { await result.current.mutateAsync('DROP'); });
+    expect(mockApi.createCustomRouteLeg).toHaveBeenCalledWith('tok', 'DROP');
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: qk.customRoute() });
   });
 });

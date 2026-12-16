@@ -18,12 +18,32 @@ Capture the GPS track and the stops of each of the first N rides of a custom-rou
 journey ends, and show the driver "Ride 3 of 5". The app records raw fixes only; fitting them to roads and
 merging the rides happens on the server.
 
+### Pickup and drop journeys
+
+A shuttle can run two different journeys a day: the morning **Pickup** (homes to school) and the
+afternoon **Drop** (school to homes). Each is its own custom route with its own rides, line and stops
+(backend [`CUSTOM_ROUTES.md`](../../../backend/docs/modules/CUSTOM_ROUTES.md), "Pickup and drop journeys").
+
+- **The driver chooses.** When the vehicle has both journeys, or may set the second one up, Home shows a
+  *Which journey* picker (Pickup / Drop), preselected by time of day (before noon = Pickup). The choice is
+  sent with GO (`driver:start-tracking` `direction`) so the server never has to guess, and is repeated if
+  the shift is re-announced after a reconnect or started offline. It is locked while on duty: End journey to switch.
+- **Each journey records on its own.** The recording card is named for the journey ("Setting up your Drop
+  route"), counts that journey's rides, and the upload carries `routeId` so the ride lands on the right route.
+- **Setting up the second journey.** A journey the vehicle does not have yet shows *Set up Drop journey*
+  (`POST /api/driver/custom-routes`). GO is refused (with a message) until the chosen journey exists.
+- **Single-route vehicles and older backends** see none of this: the picker needs `legs` in the
+  `GET /current` answer and more than one available journey.
+
 ## 2. Key files (one job each)
 
 | File | Responsibility |
 |---|---|
 | `src/services/routeRecorder.ts` | Module-level recorder (not a hook, like `locationDispatch`, because the OS can deliver background fixes with no screen). Listens to `subscribeToFixes`, keeps the ride (points + stops), persists it, owns the upload queue. |
 | `src/hooks/customRoute/index.ts` | `useCustomRouteQuery` (progress, `GET /current`) and `useRouteRecorder` (starts the ride when the shift starts, `finish()` uploads or queues, `discard()`). |
+| `src/features/dashboard/journeys.ts` | Pure rules: which journeys a vehicle has, the time-of-day default, one journey's progress, whether it can be set up. |
+| `src/features/dashboard/JourneyPicker.tsx` | The Pickup / Drop choice on Home (locked while on duty). |
+| `src/features/dashboard/SetUpJourneyCard.tsx` | "Drop journey is not set up yet" + the button that creates it. |
 | `src/features/dashboard/StopNameSheet.tsx` | The "Name this stop" sheet shown right after *Add stop* (text box, three suggestions, Save / Skip). |
 | `src/features/dashboard/CustomRouteCard.tsx` | The card on Home: ride pips, live distance/stops, Add stop, Discard. A "sent to your manager" card once the rides are in. Nothing for a live route. |
 | `src/features/dashboard/customRouteMessages.ts` | The wording for a finished ride and for a tapped stop (pure). |
@@ -51,7 +71,9 @@ merging the rides happens on the server.
 
 | Where | Contract |
 |---|---|
-| `GET /api/driver/custom-routes/current` | `{ data: null \| { routeId, status, requiredRuns, acceptedRuns, runs[] } }` |
+| `GET /api/driver/custom-routes/current` | `{ data: null \| { routeId, status, requiredRuns, acceptedRuns, runs[], legs: { pickup, drop }, canCreate: { pickup, drop } } }` (top-level = pickup, else drop; `legs`/`canCreate` absent on an older backend) |
+| `POST /api/driver/custom-routes` | `{ direction: 'PICKUP' \| 'DROP' }` creates that journey's route (200 if it already exists) |
+| `driver:start-tracking` | `{ vehicleId, direction? }` - `direction` is the driver's choice for a two-journey vehicle |
 | `POST /api/driver/custom-routes/runs` | `{ data: { run: { status: ACCEPTED \| PENDING_MATCH \| REJECTED, rejectReason, runNumber }, route: { status, acceptedRuns, requiredRuns } } }`; 409 `NOT_RECORDING` when the route is not collecting rides |
 | `DELETE /api/driver/custom-routes/runs/:runId` | discard one of the driver's rides |
 | AsyncStorage `route_recording_active` | the ride in progress: `{ clientRunId, vehicleId, startedAt, points[], stops[] }` |

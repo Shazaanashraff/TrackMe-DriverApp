@@ -19,6 +19,8 @@ export type CustomRouteCardProps = {
   onDiscard: () => void;
   // One line of feedback after tapping Add stop ("Stop added", "Waiting for GPS...").
   notice?: string;
+  // "Pickup" or "Drop" for a vehicle that runs both journeys; omitted for a single route.
+  journeyLabel?: string;
 };
 
 const formatDistance = (meters: number) =>
@@ -28,7 +30,7 @@ const formatDistance = (meters: number) =>
 // rides are being recorded, and a waiting message once the manager has it to confirm.
 // Nothing for a route that is already live.
 export default function CustomRouteCard({
-  status, acceptedRuns, requiredRuns, onDuty, distanceMeters, stopCount, lastStopName, onAddStop, onDiscard, notice,
+  status, acceptedRuns, requiredRuns, onDuty, distanceMeters, stopCount, lastStopName, onAddStop, onDiscard, notice, journeyLabel,
 }: CustomRouteCardProps) {
   if (status === 'ACTIVE') return null;
 
@@ -40,7 +42,9 @@ export default function CustomRouteCard({
             <Ionicons name="hourglass-outline" size={18} color={theme.color.primary[600]} />
           </View>
           <View style={styles.headerText}>
-            <AppText variant="body" weight="medium">Route sent to your manager</AppText>
+            <AppText variant="body" weight="medium">
+              {journeyLabel ? `${journeyLabel} route sent to your manager` : 'Route sent to your manager'}
+            </AppText>
             <AppText variant="label" color={theme.color.text.muted}>
               All {requiredRuns} rides are recorded. Your manager will confirm the route.
             </AppText>
@@ -59,7 +63,9 @@ export default function CustomRouteCard({
           <Ionicons name="navigate-outline" size={18} color={theme.color.primary[600]} />
         </View>
         <View style={styles.headerText}>
-          <AppText variant="body" weight="medium">Setting up your route</AppText>
+          <AppText variant="body" weight="medium">
+            {journeyLabel ? `Setting up your ${journeyLabel} route` : 'Setting up your route'}
+          </AppText>
           <AppText variant="label" color={theme.color.text.muted} testID="custom-route-progress">
             Ride {currentRide} of {requiredRuns}
           </AppText>

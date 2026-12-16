@@ -217,6 +217,18 @@ describe('startTracking', () => {
     );
   });
 
+  it('sends the journey the driver chose (pickup or drop)', () => {
+    const { connectSocket, startTracking } = getModule();
+    connectSocket('tok');
+    mockSocket.connected = true;
+    startTracking('vehicle-1', undefined, 'DROP');
+    expect(mockSocket.emit).toHaveBeenCalledWith(
+      'driver:start-tracking',
+      { vehicleId: 'vehicle-1', direction: 'DROP' },
+      expect.any(Function)
+    );
+  });
+
   it('includes startedAt in the payload when a pending shift reconnects', () => {
     const { connectSocket, startTracking } = getModule();
     connectSocket('tok');

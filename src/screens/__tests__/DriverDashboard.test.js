@@ -91,9 +91,11 @@ const mockRecorder = {
   discard: jest.fn(),
 };
 const mockUseRouteRecorder = jest.fn(() => mockRecorder);
+const mockCreateJourney = jest.fn();
 jest.mock('../../hooks/customRoute', () => ({
   useCustomRouteQuery: () => ({ data: mockCustomRoute }),
   useRouteRecorder: (...args) => mockUseRouteRecorder(...args),
+  useCreateJourney: () => ({ mutate: (...args) => mockCreateJourney(...args), isPending: false }),
 }));
 
 const mockPeekInterrupted = jest.fn();
@@ -598,5 +600,110 @@ describe('DriverDashboard — custom route recording', () => {
     const second = render(<DriverDashboard navigation={nav} />);
     await second.findByText('YOUR VEHICLE');
     expect(mockPeekInterrupted).not.toHaveBeenCalled();
+  });
+});
+
+describe('DriverDashboard — pickup and drop journeys', () => {
+  const nav = { navigate: jest.fn() };
+  const leg = (routeId, over = {}) => ({ routeId, status: 'RECORDING', requiredRuns: 5, acceptedRuns: 1, ...over });
+  const twoJourneys = (over = {}) => ({
+    ...leg('CUST-P'),
+    legs: { pickup: leg('CUST-P'), drop: leg('CUST-D', { acceptedRuns: 3 }) },
+    canCreate: { pickup: false, drop: false },
+    ...over,
+  });
+  let mockStart;
+  beforeEach(() => {
+    mockStart = jest.fn();
+    mockCreateJourney.mockReset();
+    mockUseTrackingSession.mockReturnValue({
+      status: 'idle', error: undefined, isReconnecting: false, start: mockStart, stop: jest.fn(),
+    });
+    // Mid-morning, so the pickup is the preselected journey.
+    jest.spyOn(Date.prototype, 'getHours').mockReturnValue(8);
+  });
+  afterEach(() => { jest.restoreAllMocks(); });
+
+  it('shows no choice for a vehicle with a single route', async () => {
+    mockCustomRoute = { routeId: 'CUST-1', status: 'RECORDING', requiredRuns: 5, acceptedRuns: 2 };
+    const { findByTestId, queryByTestId } = render(<DriverDashboard navigation={nav} />);
+    await findByTestId('custom-route-card');
+    expect(queryByTestId('journey-picker')).toBeNull();
+  });
+
+  it('offers Pickup and Drop when the vehicle runs both, preselecting by time of day', async () => {
+    mockCustomRoute = twoJourneys();
+    const { findByTestId } = render(<DriverDashboard navigation={nav} />);
+    const pickup = await findByTestId('journey-pickup');
+    expect(pickup.props.accessibilityState.selected).toBe(true);
+    expect((await findByTestId('journey-drop')).props.accessibilityState.selected).toBe(false);
+  });
+
+  it('shows the progress of the journey that is chosen, not the other one', async () => {
+    mockCustomRoute = twoJourneys();
+    const { findByTestId } = render(<DriverDashboard navigation={nav} />);
+    expect((await findByTestId('custom-route-progress')).props.children.join('')).toBe('Ride 2 of 5');
+    fireEvent.press(await findByTestId('journey-drop'));
+    await waitFor(async () => {
+      expect((await findByTestId('custom-route-progress')).props.children.join('')).toBe('Ride 4 of 5');
+    });
+  });
+
+  it('records the chosen journey', async () => {
+    mockCustomRoute = twoJourneys();
+    const { findByTestId } = render(<DriverDashboard navigation={nav} />);
+    fireEvent.press(await findByTestId('journey-drop'));
+    await waitFor(() => expect(mockUseRouteRecorder).toHaveBeenLastCalledWith(
+      expect.objectContaining({ routeId: 'CUST-D', enabled: true })
+    ));
+  });
+
+  it('goes on duty on the chosen journey', async () => {
+    mockCustomRoute = twoJourneys();
+    const { findByTestId, getByLabelText } = render(<DriverDashboard navigation={nav} />);
+    fireEvent.press(await findByTestId('journey-drop'));
+    fireEvent.press(getByLabelText('Go online'));
+    expect(mockStart).toHaveBeenCalledWith('VEHICLE-1', 'DROP');
+  });
+
+  it('sends no journey for a single-route vehicle, exactly as before', async () => {
+    mockCustomRoute = { routeId: 'CUST-1', status: 'RECORDING', requiredRuns: 5, acceptedRuns: 2 };
+    const { findByTestId, getByLabelText } = render(<DriverDashboard navigation={nav} />);
+    await findByTestId('custom-route-card');
+    fireEvent.press(getByLabelText('Go online'));
+    expect(mockStart).toHaveBeenCalledWith('VEHICLE-1');
+  });
+
+  it('locks the choice while on duty', async () => {
+    mockCustomRoute = twoJourneys();
+    mockUseTrackingSession.mockReturnValue({
+      status: 'tracking', error: undefined, isReconnecting: false, start: mockStart, stop: jest.fn(),
+    });
+    const { findByTestId } = render(<DriverDashboard navigation={nav} />);
+    expect(await findByTestId('journey-locked-hint')).toBeTruthy();
+  });
+
+  it('offers to set up a journey the vehicle does not have yet', async () => {
+    mockCustomRoute = twoJourneys({
+      legs: { pickup: leg('CUST-P'), drop: null },
+      canCreate: { pickup: false, drop: true },
+    });
+    const { findByTestId } = render(<DriverDashboard navigation={nav} />);
+    fireEvent.press(await findByTestId('journey-drop'));
+    fireEvent.press(await findByTestId('setup-journey-button'));
+    expect(mockCreateJourney).toHaveBeenCalledWith('DROP', expect.any(Object));
+  });
+
+  it('will not go on duty on a journey that is not set up yet', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockCustomRoute = twoJourneys({
+      legs: { pickup: leg('CUST-P'), drop: null },
+      canCreate: { pickup: false, drop: true },
+    });
+    const { findByTestId, getByLabelText } = render(<DriverDashboard navigation={nav} />);
+    fireEvent.press(await findByTestId('journey-drop'));
+    fireEvent.press(getByLabelText('Go online'));
+    expect(mockStart).not.toHaveBeenCalled();
+    expect(alertSpy).toHaveBeenCalledWith('Set up the Drop journey first', expect.any(String));
   });
 });

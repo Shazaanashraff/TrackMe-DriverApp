@@ -30,7 +30,8 @@ export interface UseTrackingSessionResult {
   // True while `status` is 'tracking' but the socket has dropped — coordinates with
   // useLocationBroadcast (019) and the offline buffer (073) to show "reconnecting, buffering".
   isReconnecting: boolean;
-  start: (vehicleId: string) => Promise<void>;
+  // `direction` is the journey the driver chose (PICKUP or DROP); omitted for a single-route vehicle.
+  start: (vehicleId: string, direction?: string) => Promise<void>;
   stop: (vehicleId: string) => Promise<void>;
 }
 
@@ -46,6 +47,9 @@ export function useTrackingSession(): UseTrackingSessionResult {
   const pendingSinceRef = useRef<number | null>(null);
   const reannounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reannounceDelayRef = useRef(REANNOUNCE_BASE_MS);
+  // The journey chosen at GO. Every later announcement of this shift (after a reconnect, or an
+  // offline start going live) repeats it, so the server never has to guess the direction.
+  const directionRef = useRef<string | null>(null);
 
   useEffect(() => {
     statusRef.current = status;
@@ -58,7 +62,10 @@ export function useTrackingSession(): UseTrackingSessionResult {
     // GPS movement can leave riders on "WAITING" forever.
     const reannounce = (vehicleId: string) => {
       reassertingRef.current = true;
-      void startTracking(vehicleId).then((ack) => {
+      const announce = directionRef.current
+        ? startTracking(vehicleId, undefined, directionRef.current)
+        : startTracking(vehicleId);
+      void announce.then((ack) => {
         reassertingRef.current = false;
         if (statusRef.current !== 'tracking' || activeVehicleIdRef.current !== vehicleId) return;
         if (ack.success) {
@@ -114,7 +121,10 @@ export function useTrackingSession(): UseTrackingSessionResult {
           pendingSinceRef.current != null
             ? new Date(pendingSinceRef.current).toISOString()
             : undefined;
-        void startTracking(vehicleId, startedAtIso).then((ack) => {
+        const announcePending = directionRef.current
+          ? startTracking(vehicleId, startedAtIso, directionRef.current)
+          : startTracking(vehicleId, startedAtIso);
+        void announcePending.then((ack) => {
           reassertingRef.current = false;
           if (statusRef.current !== 'pending' || activeVehicleIdRef.current !== vehicleId) return;
           if (ack.success) {
@@ -156,12 +166,13 @@ export function useTrackingSession(): UseTrackingSessionResult {
     };
   }, []);
 
-  const start = useCallback(async (vehicleId: string) => {
+  const start = useCallback(async (vehicleId: string, direction?: string) => {
     setStatus('starting');
     setError(undefined);
     setIsReconnecting(false);
+    directionRef.current = direction || null;
 
-    const ack = await startTracking(vehicleId);
+    const ack = direction ? await startTracking(vehicleId, undefined, direction) : await startTracking(vehicleId);
 
     if (ack.success) {
       activeVehicleIdRef.current = vehicleId;
@@ -194,6 +205,7 @@ export function useTrackingSession(): UseTrackingSessionResult {
     // locationDispatch clears the buffered-but-unsent fixes.
     if (statusRef.current === 'pending') {
       activeVehicleIdRef.current = null;
+      directionRef.current = null;
       pendingSinceRef.current = null;
       setIsReconnecting(false);
       setStatus('idle');
@@ -204,6 +216,7 @@ export function useTrackingSession(): UseTrackingSessionResult {
 
     if (ack.success) {
       activeVehicleIdRef.current = null;
+      directionRef.current = null;
       setIsReconnecting(false);
       setStatus('idle');
     } else {

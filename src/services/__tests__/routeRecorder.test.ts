@@ -398,3 +398,51 @@ describe('isRetryable', () => {
     expect(isRetryable(new Error('boom'))).toBe(true);
   });
 });
+
+describe('journeys (pickup and drop)', () => {
+  it('tags the ride with the journey it is for and sends it in the upload', async () => {
+    const rec = await startRecording('VH-1', 'CUST-DROP');
+    expect(rec.routeId).toBe('CUST-DROP');
+    fixListener!(fix(0));
+    const payload = await finishRecording();
+    expect(payload!.routeId).toBe('CUST-DROP');
+  });
+
+  it('leaves the journey out for a single-route vehicle', async () => {
+    const rec = await startRecording('VH-1');
+    expect(rec.routeId).toBeUndefined();
+    fixListener!(fix(0));
+    const payload = await finishRecording();
+    expect(payload).not.toHaveProperty('routeId');
+  });
+
+  it('carries on with an interrupted ride only for the same journey', async () => {
+    const first = await startRecording('VH-1', 'CUST-PICKUP');
+    fixListener!(fix(0));
+    resetRecorder();
+    fixListener = null;
+    const sameJourney = await startRecording('VH-1', 'CUST-PICKUP');
+    expect(sameJourney.clientRunId).toBe(first.clientRunId);
+
+    resetRecorder();
+    fixListener = null;
+    const otherJourney = await startRecording('VH-1', 'CUST-DROP');
+    expect(otherJourney.clientRunId).not.toBe(first.clientRunId);
+    expect(otherJourney.points).toEqual([]);
+  });
+
+  it('starts a fresh ride when the journey changes while one is still open', async () => {
+    const pickup = await startRecording('VH-1', 'CUST-PICKUP');
+    const drop = await startRecording('VH-1', 'CUST-DROP');
+    expect(drop.clientRunId).not.toBe(pickup.clientRunId);
+    expect(drop.routeId).toBe('CUST-DROP');
+  });
+
+  it('keeps the journey on a ride waiting in the upload queue', async () => {
+    await startRecording('VH-1', 'CUST-DROP');
+    fixListener!(fix(0));
+    const payload = await finishRecording();
+    await enqueueRun(payload!);
+    expect((await readQueue())[0].routeId).toBe('CUST-DROP');
+  });
+});

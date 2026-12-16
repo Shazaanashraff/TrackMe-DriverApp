@@ -96,3 +96,25 @@ describe('CustomRouteCard', () => {
     expect(getByText(/give it a name, like a student's house/i)).toBeTruthy();
   });
 });
+
+describe('CustomRouteCard — journey label', () => {
+  const props = {
+    status: 'RECORDING' as const, acceptedRuns: 1, requiredRuns: 5, onDuty: false,
+    distanceMeters: 0, stopCount: 0, onAddStop: jest.fn(), onDiscard: jest.fn(),
+  };
+
+  it('names the journey being recorded', () => {
+    const { getByText } = render(<CustomRouteCard {...props} journeyLabel="Drop" />);
+    expect(getByText('Setting up your Drop route')).toBeTruthy();
+  });
+
+  it('names the journey once its rides are with the manager', () => {
+    const { getByText } = render(<CustomRouteCard {...props} status="PENDING_REVIEW" journeyLabel="Pickup" />);
+    expect(getByText('Pickup route sent to your manager')).toBeTruthy();
+  });
+
+  it('keeps the plain wording for a single-route vehicle', () => {
+    const { getByText } = render(<CustomRouteCard {...props} />);
+    expect(getByText('Setting up your route')).toBeTruthy();
+  });
+});

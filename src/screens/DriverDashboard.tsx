@@ -9,7 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { connectSocket } from '../services/socket';
 import { useMyVehicleQuery } from '../hooks/vehicle';
 import { useRouteDetailsQuery } from '../hooks/route';
-import { useCustomRouteQuery, useRouteRecorder } from '../hooks/customRoute';
+import { useCreateJourney, useCustomRouteQuery, useRouteRecorder } from '../hooks/customRoute';
 import { discardRecording, peekInterruptedRecording, restoreRecording } from '../services/routeRecorder';
 import { useTrackingSession } from '../hooks/useTrackingSession';
 import { useLocationBroadcast } from '../hooks/useLocationBroadcast';
@@ -23,6 +23,16 @@ import DutyHero from '../features/dashboard/DutyHero';
 import VehicleCard from '../features/dashboard/VehicleCard';
 import OnBoardCard from '../features/dashboard/OnBoardCard';
 import CustomRouteCard from '../features/dashboard/CustomRouteCard';
+import JourneyPicker from '../features/dashboard/JourneyPicker';
+import SetUpJourneyCard from '../features/dashboard/SetUpJourneyCard';
+import {
+  Journey,
+  JOURNEY_LABEL,
+  availableJourneys,
+  canSetUp,
+  defaultJourney,
+  journeyProgress,
+} from '../features/dashboard/journeys';
 import StopNameSheet from '../features/dashboard/StopNameSheet';
 import { describeRunOutcome, describeStopResult } from '../features/dashboard/customRouteMessages';
 import { useSocketConnection } from '../features/dashboard/useSocketConnection';
@@ -98,9 +108,25 @@ const DriverDashboard = ({ navigation }: Props) => {
   // A custom-route vehicle records its first rides: the same GO -> End journey the
   // driver always does, with the GPS track kept for the manager's route.
   const customRouteQuery = useCustomRouteQuery();
-  const customRoute = hasVehicle ? customRouteQuery.data ?? null : null;
+  const customRouteData = hasVehicle ? customRouteQuery.data ?? null : null;
+
+  // A shuttle that runs two journeys (morning pickup, afternoon drop) lets the driver say
+  // which one this ride is. A single-route vehicle, or an older backend, shows no choice.
+  const journeys = availableJourneys(customRouteData);
+  const journeyChoice = journeys.length > 1;
+  const [pickedJourney, setPickedJourney] = useState<Journey | null>(null);
+  const journey: Journey = pickedJourney && journeys.includes(pickedJourney)
+    ? pickedJourney
+    : defaultJourney(journeys);
+  const customRoute = journeyChoice ? journeyProgress(customRouteData, journey) : customRouteData;
+  const createJourney = useCreateJourney();
   const recordingRides = customRoute?.status === 'RECORDING';
-  const recorder = useRouteRecorder({ enabled: recordingRides, onDuty, vehicleId });
+  const recorder = useRouteRecorder({
+    enabled: recordingRides,
+    onDuty,
+    vehicleId,
+    routeId: journeyChoice ? customRoute?.routeId : undefined,
+  });
   const [stopNotice, setStopNotice] = useState('');
   useEffect(() => {
     if (!stopNotice) return undefined;
@@ -151,7 +177,28 @@ const DriverDashboard = ({ navigation }: Props) => {
   }, [session.status, session.error]);
 
 
-  const handleStart = () => session.start(vehicleId);
+  const handleStart = () => {
+    if (!journeyChoice) return session.start(vehicleId);
+    // The chosen journey must exist before riders can be told which way the vehicle is going.
+    if (!customRoute) {
+      Alert.alert(
+        `Set up the ${JOURNEY_LABEL[journey]} journey first`,
+        `Tap "Set up ${JOURNEY_LABEL[journey]} journey" below, or pick the other journey.`,
+      );
+      return undefined;
+    }
+    // Remember the choice so it cannot flip (e.g. at noon) in the middle of the ride.
+    setPickedJourney(journey);
+    return session.start(vehicleId, journey);
+  };
+
+  const handleSetUpJourney = () => {
+    createJourney.mutate(journey, {
+      onError: (error: unknown) => {
+        Alert.alert(`Couldn't set up the ${JOURNEY_LABEL[journey]} journey`, (error as Error)?.message || 'Try again in a moment.');
+      },
+    });
+  };
 
   const handleEnableBackground = async () => {
     setEnablingBackground(true);
@@ -249,8 +296,26 @@ const DriverDashboard = ({ navigation }: Props) => {
             onEndPress={() => setShowEndConfirm(true)}
           />
 
+          {journeyChoice ? (
+            <JourneyPicker
+              journeys={journeys}
+              selected={journey}
+              onSelect={setPickedJourney}
+              locked={onDuty}
+            />
+          ) : null}
+
+          {journeyChoice && !customRoute && canSetUp(customRouteData, journey) ? (
+            <SetUpJourneyCard
+              journey={journey}
+              loading={createJourney.isPending}
+              onSetUp={handleSetUpJourney}
+            />
+          ) : null}
+
           {customRoute && customRoute.status !== 'ACTIVE' ? (
             <CustomRouteCard
+              journeyLabel={journeyChoice ? JOURNEY_LABEL[journey] : undefined}
               status={customRoute.status}
               acceptedRuns={customRoute.acceptedRuns}
               requiredRuns={customRoute.requiredRuns}

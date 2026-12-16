@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { qk } from '../../lib/queryKeys';
 import api from '../../services/api';
@@ -20,15 +20,12 @@ import {
 } from '../../services/routeRecorder';
 import type { CustomRouteRunPayload } from '../../services/api/customRoutes';
 import type { RunOutcome } from '../../features/dashboard/customRouteMessages';
+import type { CustomRouteData, Journey } from '../../features/dashboard/journeys';
 
 type AuthCtx = { token: string | null };
 
-export interface CustomRouteProgress {
-  routeId: string;
-  status: 'RECORDING' | 'PENDING_REVIEW' | 'ACTIVE';
-  requiredRuns: number;
-  acceptedRuns: number;
-}
+// Progress of the custom route; `legs` / `canCreate` describe the pickup and drop journeys.
+export type CustomRouteProgress = CustomRouteData;
 
 // "Ride 2 of 5" for a driver on a custom route; null for everyone else. The answer
 // only changes when a ride is uploaded or the manager acts, so it is not polled.
@@ -43,12 +40,24 @@ export function useCustomRouteQuery() {
   });
 }
 
+// Creates the pickup or drop journey for the driver's vehicle, then reloads the progress.
+export function useCreateJourney() {
+  const { token } = useAuth() as AuthCtx;
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (direction: Journey) => api.createCustomRouteLeg(token!, direction),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.customRoute() }),
+  });
+}
+
 interface RecorderOptions {
   // The vehicle is on a custom route that is still collecting rides.
   enabled: boolean;
   // The driver is on duty (the GPS pipeline is running).
   onDuty: boolean;
   vehicleId: string;
+  // The journey being recorded (its route id); omitted for a single-route vehicle.
+  routeId?: string;
 }
 
 export interface UseRouteRecorderResult {
@@ -68,7 +77,7 @@ export interface UseRouteRecorderResult {
 
 // Records the ride a driver is on while the route is collecting rides. It rides on the
 // same GPS pipeline as the live broadcast and never starts a watcher of its own.
-export function useRouteRecorder({ enabled, onDuty, vehicleId }: RecorderOptions): UseRouteRecorderResult {
+export function useRouteRecorder({ enabled, onDuty, vehicleId, routeId }: RecorderOptions): UseRouteRecorderResult {
   const { token } = useAuth() as AuthCtx;
   const queryClient = useQueryClient();
   const [recording, setRecording] = useState<ActiveRecording | null>(getRecording());
@@ -82,8 +91,8 @@ export function useRouteRecorder({ enabled, onDuty, vehicleId }: RecorderOptions
   // Begin (or carry on with) the ride when the shift starts.
   useEffect(() => {
     if (!enabled || !onDuty || !vehicleId) return;
-    void startRecording(vehicleId);
-  }, [enabled, onDuty, vehicleId]);
+    void startRecording(vehicleId, routeId);
+  }, [enabled, onDuty, vehicleId, routeId]);
 
   const submit = useCallback(
     (payload: CustomRouteRunPayload) => api.submitCustomRouteRun(tokenRef.current!, payload),

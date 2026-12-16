@@ -31,6 +31,8 @@ export interface RecordedStop { lat: number; lng: number; t: number; name: strin
 export interface ActiveRecording {
   clientRunId: string;
   vehicleId: string;
+  // The journey (pickup or drop route) this ride is for; absent for a single-route vehicle.
+  routeId?: string;
   startedAt: number;
   points: RecordedPoint[];
   stops: RecordedStop[];
@@ -65,6 +67,11 @@ async function persist() {
   } catch {
     /* in-memory copy is still authoritative */
   }
+}
+
+// A ride for the pickup journey must never be glued onto one for the drop (or the reverse).
+function sameJourney(a?: string, b?: string): boolean {
+  return (a || '') === (b || '');
 }
 
 function newRunId(): string {
@@ -110,8 +117,8 @@ export function subscribeToRecording(cb: Listener): () => void {
  * Starts recording a ride, or carries on with one that was interrupted (the app was
  * killed or crashed mid-ride) for the same vehicle. Returns the active recording.
  */
-export async function startRecording(vehicleId: string): Promise<ActiveRecording> {
-  if (active && active.vehicleId === vehicleId) {
+export async function startRecording(vehicleId: string, routeId?: string): Promise<ActiveRecording> {
+  if (active && active.vehicleId === vehicleId && sameJourney(active.routeId, routeId)) {
     listen();
     return active;
   }
@@ -122,7 +129,15 @@ export async function startRecording(vehicleId: string): Promise<ActiveRecording
     const saved = raw ? (JSON.parse(raw) as ActiveRecording) : null;
     const lastT = saved?.points?.length ? saved.points[saved.points.length - 1].t : saved?.startedAt;
     const fresh = typeof lastT === 'number' && Date.now() - lastT <= RESUME_WINDOW_MS;
-    if (saved && saved.vehicleId === vehicleId && Array.isArray(saved.points) && fresh) resumed = saved;
+    if (
+      saved &&
+      saved.vehicleId === vehicleId &&
+      sameJourney(saved.routeId, routeId) &&
+      Array.isArray(saved.points) &&
+      fresh
+    ) {
+      resumed = saved;
+    }
   } catch {
     /* an unreadable save is the same as none */
   }
@@ -130,6 +145,7 @@ export async function startRecording(vehicleId: string): Promise<ActiveRecording
   active = resumed || {
     clientRunId: newRunId(),
     vehicleId,
+    ...(routeId ? { routeId } : {}),
     startedAt: Date.now(),
     points: [],
     stops: [],
@@ -190,6 +206,7 @@ export function recordingStats(recording: ActiveRecording | null) {
 function toPayload(recording: ActiveRecording): CustomRouteRunPayload {
   return {
     clientRunId: recording.clientRunId,
+    ...(recording.routeId ? { routeId: recording.routeId } : {}),
     startedAt: new Date(recording.startedAt).toISOString(),
     endedAt: new Date().toISOString(),
     points: recording.points,

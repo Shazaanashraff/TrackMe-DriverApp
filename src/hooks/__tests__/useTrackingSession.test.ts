@@ -432,3 +432,71 @@ describe('re-announce retry after a reconnect', () => {
     expect(mockStartTracking).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('useTrackingSession - the chosen journey (pickup or drop)', () => {
+  it('tells the server which journey the driver chose when going on duty', async () => {
+    mockStartTracking.mockResolvedValueOnce({ success: true });
+    const { result } = renderHook(() => useTrackingSession());
+    act(() => {
+      result.current.start('vehicle-1', 'DROP');
+    });
+    await waitFor(() => expect(result.current.status).toBe('tracking'));
+    expect(mockStartTracking).toHaveBeenCalledWith('vehicle-1', undefined, 'DROP');
+  });
+
+  it('repeats the chosen journey when it re-announces a live shift after a drop', async () => {
+    mockStartTracking.mockResolvedValue({ success: true });
+    let stateListener: (state: { status: string }) => void = () => {};
+    mockOnConnectionStateChange.mockImplementation((cb) => {
+      stateListener = cb;
+      return () => {};
+    });
+    const { result } = renderHook(() => useTrackingSession());
+    act(() => {
+      result.current.start('vehicle-1', 'DROP');
+    });
+    await waitFor(() => expect(result.current.status).toBe('tracking'));
+
+    act(() => { stateListener({ status: 'disconnected' }); });
+    act(() => { stateListener({ status: 'connected' }); });
+    await waitFor(() => expect(mockStartTracking).toHaveBeenCalledTimes(2));
+    expect(mockStartTracking).toHaveBeenLastCalledWith('vehicle-1', undefined, 'DROP');
+  });
+
+  it('repeats the chosen journey when a shift started offline goes live', async () => {
+    mockStartTracking
+      .mockResolvedValueOnce({ success: false, error: 'Socket not connected', offline: true })
+      .mockResolvedValueOnce({ success: true });
+    let stateListener: (state: { status: string }) => void = () => {};
+    mockOnConnectionStateChange.mockImplementation((cb) => {
+      stateListener = cb;
+      return () => {};
+    });
+    const { result } = renderHook(() => useTrackingSession());
+    act(() => {
+      result.current.start('vehicle-1', 'PICKUP');
+    });
+    await waitFor(() => expect(result.current.status).toBe('pending'));
+
+    act(() => { stateListener({ status: 'connected' }); });
+    await waitFor(() => expect(result.current.status).toBe('tracking'));
+    const [vehicleArg, startedAtArg, directionArg] = mockStartTracking.mock.calls[1];
+    expect(vehicleArg).toBe('vehicle-1');
+    expect(typeof startedAtArg).toBe('string');
+    expect(directionArg).toBe('PICKUP');
+  });
+
+  it('forgets the journey once the shift has ended', async () => {
+    mockStartTracking.mockResolvedValue({ success: true });
+    mockStopTracking.mockResolvedValue({ success: true });
+    const { result } = renderHook(() => useTrackingSession());
+    act(() => { result.current.start('vehicle-1', 'DROP'); });
+    await waitFor(() => expect(result.current.status).toBe('tracking'));
+    await act(async () => { await result.current.stop('vehicle-1'); });
+    expect(result.current.status).toBe('idle');
+
+    act(() => { result.current.start('vehicle-1'); });
+    await waitFor(() => expect(result.current.status).toBe('tracking'));
+    expect(mockStartTracking).toHaveBeenLastCalledWith('vehicle-1');
+  });
+});
