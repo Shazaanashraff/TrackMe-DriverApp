@@ -53,7 +53,7 @@ jest.mock('expo-location', () => ({
   Accuracy: { High: 4 },
 }));
 
-const mockSocket = { connected: false, on: jest.fn(), emit: jest.fn(), disconnect: jest.fn() };
+const mockSocket = { connected: false, on: jest.fn(), off: jest.fn(), emit: jest.fn(), disconnect: jest.fn() };
 jest.mock('socket.io-client', () => ({
   __esModule: true,
   io: jest.fn(() => mockSocket),

@@ -22,6 +22,15 @@ Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASI
 
 ---
 
+## 2026-12-16: Driver app refreshes when the shuttle assignment changes (merged from `wizz_latest`)
+- **Branch:** main (fast-forward of `wizz_latest`, commit `a6de09f`)
+- **Modules touched:** Home, profile ([DASHBOARD.md](modules/DASHBOARD.md))
+- **What changed:** Home and Profile listen for the server's `driver:assignment` event and reload the vehicle (and the enrollment key on Profile). Home shows the shuttle name when the driver has one.
+- **Why:** backend shuttle assignment foundation: a manager can change a driver's vehicle without the driver signing in again.
+- **Tests:** the two integration suites that mock the socket (`login-rolegate-flow`, `shift-lifecycle`) needed an `off` on the mock because the screens now unsubscribe on exit.
+- **Docs updated:** this entry only; DASHBOARD.md does not describe the shuttle name yet.
+- **Follow-ups / known issues:** no test for the `driver:assignment` refresh itself; older driver builds are not yet checked against a reassignment (backend issue #132).
+
 ## 2026-11-04: Name the stops while recording a custom route
 - **Branch:** main
 - **Modules touched:** route-management ([ROUTE_MANAGEMENT.md](modules/ROUTE_MANAGEMENT.md))

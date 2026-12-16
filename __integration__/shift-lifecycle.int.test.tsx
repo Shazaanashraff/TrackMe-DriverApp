@@ -66,7 +66,7 @@ jest.mock('expo-location', () => ({
 // Same fake socket shape as __integration__/tracking.int.test.tsx: only
 // socket.io-client is mocked, so services/socket.ts and services/locationDispatch.ts
 // run for real against this fake wire.
-const mockSocket = { connected: false, on: jest.fn(), emit: jest.fn(), disconnect: jest.fn() };
+const mockSocket = { connected: false, on: jest.fn(), off: jest.fn(), emit: jest.fn(), disconnect: jest.fn() };
 const handlers: Record<string, (...args: unknown[]) => void> = {};
 mockSocket.on.mockImplementation((event: string, cb: (...args: unknown[]) => void) => {
   handlers[event] = cb;
