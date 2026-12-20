@@ -46,8 +46,13 @@ const DriverProfileScreen = ({ navigation }) => {
       vehicleQuery.refetch?.();
       keyQuery.refetch?.();
     };
+    // Reconcile changes missed while the device was offline.
+    socket.on('connect', refreshAssignment);
     socket.on('driver:assignment', refreshAssignment);
-    return () => { socket.off('driver:assignment', refreshAssignment); };
+    return () => {
+      socket.off('connect', refreshAssignment);
+      socket.off('driver:assignment', refreshAssignment);
+    };
   }, [token, vehicleQuery.refetch, keyQuery.refetch]);
   const vehicle = vehicleQuery.data?.data || vehicleQuery.data || null;
   const loadingVehicle = vehicleQuery.isPending;

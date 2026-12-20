@@ -71,8 +71,13 @@ const DriverDashboard = ({ navigation }: Props) => {
     if (!token) return undefined;
     const socket = connectSocket(token);
     const refreshAssignment = () => myVehicleQuery.refetch?.();
+    // Reconcile changes missed while the device was offline.
+    socket.on('connect', refreshAssignment);
     socket.on('driver:assignment', refreshAssignment);
-    return () => { socket.off('driver:assignment', refreshAssignment); };
+    return () => {
+      socket.off('connect', refreshAssignment);
+      socket.off('driver:assignment', refreshAssignment);
+    };
   }, [token, myVehicleQuery.refetch]);
   const vehicle = unwrap<Vehicle>(myVehicleQuery.data) as Vehicle | null;
   const vehicleId = vehicle?.vehicleId || vehicle?._id || '';
