@@ -1,6 +1,8 @@
-# <MODULE NAME> — TrackMe Passenger App
+# <MODULE NAME> — Pingo Driver App
 
-> **Copy this file to `docs/modules/<NAME>.md` when documenting a module.**
+> **Copy this file to `docs/modules/<NAME>.md` when documenting a module**, then add it to the
+> `docs/README.md` map, the `CLAUDE.md` "Where to look" table and the `MODULES` map in
+> `scripts/check-docs.mjs`.
 > Delete this quote block and every `<…>` placeholder. Keep the section order —
 > `CLAUDE.md` and `docs/README.md` assume it. Match the house style of
 > [`modules/AUTH.md`](../../modules/AUTH.md): terse, senior-engineer, per-file "one job" tables.
@@ -42,7 +44,7 @@ query keys (`qk.*`) and cache invalidations.>
 | Storage | `<key>` | <SecureStore / AsyncStorage / server> |
 
 > If a contract changes, this table and the backend doc must both change — see
-> [`QA_UPDATE_TRIGGERS.md`](../DOCS_RULES.md).
+> [`DOCS_RULES.md`](../DOCS_RULES.md).
 
 ## 5. Not visible in the frontend
 

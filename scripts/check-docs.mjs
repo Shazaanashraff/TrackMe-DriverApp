@@ -37,7 +37,9 @@ function git(...a) {
 const MODULES = [
   { doc: 'docs/modules/LOCATION_TRACKING.md', label: 'location-tracking', match: [
     /^src\/services\/socket\./, /^src\/helpers\/locationUtils/, /^src\/helpers\/geo\./,
-    /emitLocation/, /useSocketConnection/,
+    /emitLocation/, /useSocketConnection/, /^src\/services\/locationDispatch/,
+    /^src\/services\/backgroundLocation/, /useTrackingSession/, /useLocationBroadcast/,
+    /useBackgroundTracking/,
   ]},
   { doc: 'docs/modules/AUTH.md', label: 'auth', match: [
     /^src\/context\/AuthContext/, /^src\/hooks\/auth\//, /LoginScreen/,
@@ -61,6 +63,9 @@ const MODULES = [
   ]},
   { doc: 'docs/modules/APP_UPDATES.md', label: 'app-updates', match: [
     /useAppUpdateCheck/, /UpdateAvailableBanner/, /^src\/services\/api\/appReleases\./,
+  ]},
+  { doc: 'docs/modules/APP_SHELL.md', label: 'app-shell', match: [
+    /^src\/navigation\//, /^src\/components\/ErrorBoundary/, /^src\/config\./,
   ]},
   { doc: 'docs/modules/OFFLINE_STATUS.md', label: 'offline-status', match: [
     /^src\/services\/backendStatus/, /NetworkStatusContext/, /OfflineBanner/, /^src\/lib\/errors\./,

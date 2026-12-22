@@ -1,4 +1,92 @@
-# Driver App — Location Tracking (the hero feature)
+# LOCATION_TRACKING — Pingo Driver App (the hero feature)
+
+**Status:** `SHIPPED` — foreground + background GPS broadcast, throttle, 30 s keepalive, offline
+buffer and replay, offline go-on-duty, token refresh on reconnect.
+
+---
+
+## 1. Purpose
+
+Broadcasts the bus's position to the backend while the driver is on duty, so riders and
+managers see a live vehicle. A regression here is **invisible inside this app**: it shows up as a
+stale or missing bus in the User App and the web admin map. The design detail below is the
+contract for that path; read it before changing cadence, throttling, duty state or the socket.
+
+## 2. Key files (one job each)
+
+| File | Responsibility |
+|---|---|
+| `src/services/socket.ts` | Typed Socket.IO transport: `connectSocket`, `emitLocation`, `startTracking`, `stopTracking`, connection state, token refresher, backoff reconnect. |
+| `src/hooks/useTrackingSession.ts` | Shift lifecycle: `idle → starting → tracking`, offline `pending`, re-announce on reconnect, `error`. |
+| `src/hooks/useLocationBroadcast.ts` | Foreground `watchPositionAsync` → `locationDispatch`; permission state; lost-connection streak. |
+| `src/hooks/useBackgroundTracking.ts` | Background-permission upgrade and OS location updates for the shift. |
+| `src/services/locationDispatch.ts` | One pipeline for both producers: throttle (3 m / 2.5 s), 30 s keepalive, 50-fix AsyncStorage buffer, replay, shift-refusal callbacks. |
+| `src/services/backgroundLocation.ts` | `TaskManager.defineTask` at **module scope** (imported from `App.js`); headless restore + reconnect from the stored token. |
+| `src/helpers/locationUtils.ts`, `src/helpers/geo.js` | `shouldEmit`, `distanceMeters`, `usableHeading`, speed; haversine and breadcrumbs. |
+| `src/features/dashboard/useSocketConnection.ts`, `dutyHeroState.ts` | Connection state for the hero; what the driver sees (see [DASHBOARD.md](DASHBOARD.md)). |
+| Backend | [backend `REALTIME.md`](https://github.com/Shazaanashraff/TrackMe-backend/blob/main/docs/modules/REALTIME.md) |
+
+## 3. Data flow
+
+```
+GO → useTrackingSession.start() → driver:start-tracking { vehicleId, startedAt?, direction? } (ack)
+on duty (tracking | pending):
+  useLocationBroadcast (foreground) ─┐
+  backgroundLocation task (OS)      ─┴→ locationDispatch → throttle → driver:location (ack)
+                                                       └→ socket down / NACK → buffer (50) → replay on reconnect
+END → driver:stop-tracking { vehicleId } (ack) → idle
+```
+
+## 4. Contracts (API / socket / storage)
+
+| Kind | Name | Shape / notes |
+|---|---|---|
+| Socket | `driver:start-tracking` (out, ack) | `{ vehicleId, startedAt?, direction? }`; 5 s ack timeout. |
+| Socket | `driver:location` (out, ack) | `vehicleId, routeId, lat, lng, heading?, speed?, accuracy?, timestamp`; 5 s ack timeout; NACK re-buffers, `stale: true` ack does not. |
+| Socket | `driver:stop-tracking` (out, ack) | `{ vehicleId }`; 5 s ack timeout. |
+| Socket | handshake `auth.token` | Expired-token refusal → refresh → reconnect; refused handshake → backoff 2 s → 30 s. |
+| Storage | AsyncStorage `driver_location_buffer` | Buffered fixes + active target, restored by a headless launch. |
+
+## 5. Not visible in the frontend
+
+- The backend ends a session it has not heard from for 90 s; the 30 s keepalive keeps a parked,
+  on-duty shuttle live.
+- A headless background launch has no `AuthProvider`, so no token refresh.
+- `VEHICLE_NOT_FOUND` / `FORBIDDEN_ROLE` refusals end the shift and are never buffered.
+
+## 6. Known gotchas / regressions
+
+- `TaskManager.defineTask` must stay at module scope, registered from `App.js`.
+- Never start a second GPS watcher (the route recorder listens to the dispatch stream).
+- See the design notes below for every past regression and its fix.
+
+## 7. Tests covering this module
+
+| Layer | File | What it locks |
+|---|---|---|
+| Unit | `src/services/__tests__/socket.test.ts` | acks + timeouts, payloads, token refresh, backoff reconnect |
+| Unit | `src/hooks/__tests__/useTrackingSession.test.ts` | lifecycle, offline `pending`, re-announce retry |
+| Unit | `src/hooks/__tests__/useLocationBroadcast.test.ts` | permission, throttle, buffer, lost connection |
+| Unit | `src/services/__tests__/locationDispatch.test.ts`, `backgroundLocation.test.ts`, `src/hooks/__tests__/useBackgroundTracking.test.ts` | pipeline, keepalive, headless task, background permission |
+| Unit | `src/helpers/__tests__/locationUtils.test.ts`, `geo.test.js` | pure throttle/geo helpers |
+| Integration | `__integration__/tracking.int.test.tsx`, `shift-lifecycle.int.test.tsx` | socket contract, GO → stream → END |
+| E2E | *not written yet* (todos 062, 063, 067) | start/stop, permission denied, offline → reconnect |
+
+Full list in "Testing" below and the "Tracking (hero)" rows of
+[`TESTING_GUIDE.md`](../testing/TESTING_GUIDE.md).
+
+## 8. Change protocol
+
+1. Read this whole doc first; run the tests above green.
+2. Change cadence, throttling (`shouldEmit`) or duty state only with tests for the new rule.
+3. A socket event or payload change updates [backend `REALTIME.md`](https://github.com/Shazaanashraff/TrackMe-backend/blob/main/docs/modules/REALTIME.md) in the same change.
+4. Exercise the emit path on a real device before release (see [RELEASING.md](../processes/RELEASING.md)).
+5. Update this doc, the `TESTING_GUIDE.md` rows and [`CHANGES.md`](../CHANGES.md).
+
+---
+
+## Design notes (detail)
+
 
 > The driver app exists to broadcast accurate, reliable GPS to the backend so passengers see
 > live buses. This doc is the design for that path. Reliability + battery + offline tolerance
@@ -51,7 +139,7 @@
   (`REANNOUNCE_BASE_MS` / `REANNOUNCE_MAX_MS`). An `offline` ack waits for the next reconnect,
   and any other refusal (for example `VEHICLE_NOT_FOUND`) is not retried. A drop, END, unmount or
   a fresh reconnect cancels the pending retry, and a fresh reconnect starts back at 2 s.
-- Backend contract for all of the above: `backend/docs/modules/REALTIME.md`.
+- Backend contract for all of the above: [backend `REALTIME.md`](https://github.com/Shazaanashraff/TrackMe-backend/blob/main/docs/modules/REALTIME.md).
 
 ## Architecture (three pieces)
 
@@ -220,7 +308,7 @@ Now:
 - Backend: `driver:start-tracking` accepts an optional `startedAt`, clamped to `[now − 6h, now]`
   (`backend/docs/modules/REALTIME.md`).
 
-## Permission & error UX (ties to ERROR_HANDLING.md)
+## Permission & error UX (ties to [ERROR_HANDLING.md](../overview/ERROR_HANDLING.md))
 - Permission denied → clear screen explaining why + a button to open settings; tracking
   disabled until granted.
 - GPS unavailable / location services off → actionable message.

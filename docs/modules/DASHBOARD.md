@@ -1,47 +1,103 @@
-# DASHBOARD — Driver App
+# DASHBOARD — Pingo Driver App
 
-The Home/duty screen: DutyHero, GoButton, vehicle card, on-board card, custom-route section.
+**Status:** `SHIPPED` — the Home tab: duty hero + GO/END, journey choice, custom-route card,
+vehicle card, On board card, quick actions and the quick-broadcast panel.
 
-**Status:** `PLANNED (doc)` — the code is shipped; **this document is not yet written**.
-Do not read its absence as "no such feature". Read the source below, then fill this file in from
-[`../guides/_MODULE_TEMPLATE.md`](../processes/templates/MODULE_TEMPLATE.md) as part of your next change
-here — that is the change protocol, not optional extra work.
+---
 
-## Source of truth until this doc exists
+## 1. Purpose
 
-`src/screens/DriverDashboard.tsx`, `src/features/dashboard/` (incl. `dutyHeroState.ts`, `useSocketConnection`, `VehicleCard`, `OnBoardCard`, `CustomRouteCard`, `JourneyPicker`, `SetUpJourneyCard`, `customRouteMessages`)
+Home is where a driver goes on and off duty and sees, at a glance, whether riders can see them.
+It composes the GPS path ([LOCATION_TRACKING.md](LOCATION_TRACKING.md)), the vehicle and route
+the manager assigned, custom-route recording ([ROUTE_MANAGEMENT.md](ROUTE_MANAGEMENT.md)), QR
+boarding ([BOARDING.md](BOARDING.md)) and quick broadcasts
+([COMMUNICATIONS.md](COMMUNICATIONS.md)). The hard constraint: the duty state shown must never be
+ambiguous, and a driver can go on duty even with no connection.
 
-> **Note for whoever writes this doc:** the duty state machine now has a `pending` status —
-> pressing GO with no connection puts the shift on duty locally (GPS buffering, amber hero, GO
-> reads END) and it is announced to the server on reconnect. `DriverDashboard` gates
-> `useLocationBroadcast` / `useBackgroundTracking` / keep-awake on `tracking || pending`. Full
-> description in [`../LOCATION_TRACKING.md`](LOCATION_TRACKING.md) §"Offline go-on-duty".
+## 2. Key files (one job each)
 
-> **QR boarding is optional (2026-10-06).** The On board card and the "Scan rider QR" quick
-> action render only when the driver has a vehicle **and** its route has the manager's per-route
-> switch on (`Route.qrEnabled`, read through `useRouteDetailsQuery`). Off, still loading, or no
-> route means neither shows. The route is cached for 5 minutes (and persisted), so a manager's
-> change reaches the driver within that window. Trip Progress was removed the same day: its
-> distance along the stop list was never the shuttle's real route.
+| File | Responsibility |
+|---|---|
+| `src/screens/DriverDashboard.tsx` | Wires everything: vehicle + route queries, `useTrackingSession`, `useLocationBroadcast`, `useBackgroundTracking`, keep-awake, the recorder, End-journey confirm, alerts, unfinished-ride prompt, `driver:assignment` listener. |
+| `src/features/dashboard/DutyHero.tsx` | Navy hero: greeting, headline/subline/dot, GO/END, stat chips, buffered-fix count, lost-connection warning. |
+| `src/features/dashboard/dutyHeroState.ts` | **Pure** state machine for the hero's headline/subline/dot (off duty, live, on duty offline, reconnecting, permission denied, no vehicle / assignment removed). |
+| `src/features/dashboard/GoButton.tsx` | The big GO/END button (a11y labels, idle pulse only off duty, reduce-motion aware). |
+| `src/features/dashboard/VehicleCard.tsx` | Vehicle name, route and shuttle name; "No vehicle yet / Ask your manager to assign one" when none (not pressable). Also used on Profile. |
+| `src/features/dashboard/OnBoardCard.tsx` | "X / Y on board" card, opens `BoardingRoster`. |
+| `src/features/dashboard/JourneyPicker.tsx`, `SetUpJourneyCard.tsx`, `CustomRouteCard.tsx`, `StopNameSheet.tsx`, `journeys.ts`, `customRouteMessages.ts` | Custom-route UI — documented in [ROUTE_MANAGEMENT.md](ROUTE_MANAGEMENT.md). |
+| `src/features/dashboard/BackgroundLocationDisclosure.tsx` | The Play-required disclosure shown before the background-location prompt. |
+| `src/features/dashboard/useSocketConnection.ts` | Connects the socket for the signed-in token and reports `connecting`. |
+| `src/features/communications/BroadcastPanel.js` | Quick-broadcast panel and absence strip at the bottom of Home — see [COMMUNICATIONS.md](COMMUNICATIONS.md). |
+| `src/hooks/vehicle/index.ts` | `useMyVehicleQuery` (404 → `null`, 5 min stale, revalidates on mount/focus). |
+| `src/hooks/route/index.ts` | `useRouteDetailsQuery` (route detail incl. `qrEnabled`, 5 min stale). |
+| `src/components/ui/PressableScale.tsx`, `FadeInItem.tsx`, `src/hooks/useReduceMotion.ts` | Press and list-entry micro animations, off when Reduce Motion is on. |
 
-> **Assignment refresh (2026-12-16).** Home listens for the server's `driver:assignment` socket
-> event and reloads the vehicle, so a manager's change shows without signing in again. When the
-> vehicle has a shuttle, its name is shown on the vehicle card and in the duty hero.
+## 3. Data flow
 
-## What this doc must cover
+```
+DriverDashboard
+  useMyVehicleQuery ─ GET /api/vehicle/my-vehicle (qk.myVehicle)   ← refetch on socket 'driver:assignment'
+  useRouteDetailsQuery(routeId) ─ GET /api/routes/:id (qk.route)    → qrBoarding = route.qrEnabled === true
+  useCustomRouteQuery ─ GET /api/driver/custom-routes/current       → JourneyPicker / CustomRouteCard
+  useTrackingSession → status idle | starting | tracking | pending | error
+     onDuty = tracking || pending
+       → useLocationBroadcast({ active: onDuty }) → locationDispatch → driver:location
+       → useBackgroundTracking(onDuty)
+       → expo-keep-awake while on duty and background tracking is not running
+  dutyHeroState(status, connection, permission, vehicle…) → DutyHero
+```
 
-Template section order: Purpose · Key files (one job each) · Data flow · Contracts (API/socket/
-storage) · **Not visible in the frontend** · Gotchas · Tests · Change protocol.
+GO → `session.start()` (with the chosen journey). End journey → `ConfirmSheet` → recorder
+`finish()` (send the ride) → `session.stop()`.
 
-Pay particular attention to:
-- the **backend contract** it depends on — verify real endpoint paths against `backend/src`
-  rather than inferring them, and link the matching `backend/docs/modules/*.md`;
-- `dutyHeroState.ts` is a **pure state machine** for headline/subline/dot — test it directly;
-- its relationship to [`../LOCATION_TRACKING.md`](LOCATION_TRACKING.md), which owns the GPS path.
+## 4. Contracts (API / socket / storage)
 
-## Custom-route card (2026-11-04)
+| Kind | Name | Shape / notes |
+|---|---|---|
+| REST | `GET /api/vehicle/my-vehicle` | Bearer. The assigned vehicle (`vehicleId`/`_id`, `routeId`/`assignedRoute`, shuttle name). **404 = no vehicle** (the hook returns `null`). |
+| REST | `GET /api/routes/:id` | Sent with the driver's token. `{ routeId, routeName, stops, qrEnabled, … }` (unwrapped from `data`). |
+| Socket | `driver:assignment` (in) | A manager changed the assignment: Home refetches the vehicle. |
+| Socket | `driver:start-tracking` / `driver:stop-tracking` / `driver:location` (out) | Owned by [LOCATION_TRACKING.md](LOCATION_TRACKING.md). |
+| Storage | AsyncStorage `driver_had_vehicle_before` | Picks "Vehicle assignment removed" over "No vehicle assigned yet". |
+| Storage | query cache (`vehicle`, `routes` prefixes) | Persisted for offline start; see [DATA_LAYER.md](../overview/DATA_LAYER.md). |
 
-For a vehicle on a custom route that is still collecting rides, Home shows `CustomRouteCard` between the duty
-hero and the vehicle card ("Ride 3 of 5", live distance and stops, Add stop, Discard this ride). End journey now
-also sends the ride being recorded before going off duty. Off a custom route nothing changes. Full detail:
-[`ROUTE_MANAGEMENT.md`](ROUTE_MANAGEMENT.md).
+## 5. Not visible in the frontend
+
+- QR boarding is a per-route manager switch (`Route.qrEnabled`). The On board card and the "Scan
+  rider QR" row render only with a vehicle **and** the switch on; off, loading or no route hides
+  both. A manager's change reaches the driver within the 5-minute route cache.
+- Drivers cannot register or edit a vehicle (removed 2026-10-06 and 2026-12-22); managers assign
+  vehicles in WebAdmin (Manager › Vehicles, or Manager › Drivers).
+- GO with no connection starts a `pending` shift: on duty locally, GPS buffering, amber hero,
+  announced to the server on reconnect.
+- There is no trip progress, earnings or trip history on Home (all removed).
+
+## 6. Known gotchas / regressions
+
+- `dutyHeroState.ts` is pure on purpose — test it directly; keep copy out of the component.
+- Priority in the hero: reconnecting > lost-connection warning > permission denied.
+- A vehicle the manager took away must disappear (404 → `null`), or a cached vehicle keeps GO
+  pressable.
+- `DriverDashboard.tsx` is ~480 lines, over the 250-line screen budget; split it when next making
+  a large change.
+
+## 7. Tests covering this module
+
+| Layer | File | What it locks |
+|---|---|---|
+| Unit | `src/screens/__tests__/DriverDashboard.test.js` | QR gate, alerts on start/stop failure, no-vehicle messaging, lost-connection wiring, journeys, unfinished ride |
+| Unit | `src/features/dashboard/__tests__/dutyHeroState.test.ts`, `DutyHero.test.tsx`, `GoButton.test.tsx` | every hero state, GO/END labels and a11y |
+| Unit | `src/features/dashboard/__tests__/VehicleCard.test.tsx`, `OnBoardCard.test.tsx`, `BackgroundLocationDisclosure.test.tsx` | cards and disclosure |
+| Unit | `src/hooks/vehicle/__tests__/vehicle.test.ts` | 404 → null, revalidation |
+| Integration | `__integration__/vehicle.int.test.tsx`, `routes.int.test.tsx`, `shift-lifecycle.int.test.tsx` | vehicle/route contracts, GO → stream → END |
+| E2E | `.maestro/qr-scan.yaml`, `.maestro/on-board-roster.yaml` | Home entry points to the scanner and roster |
+
+Rows: "Home / DutyHero" and "Vehicle & Routes" in [`TESTING_GUIDE.md`](../testing/TESTING_GUIDE.md).
+
+## 8. Change protocol
+
+1. Run the tests above green first.
+2. Anything touching GPS, duty state or the socket: read [LOCATION_TRACKING.md](LOCATION_TRACKING.md) first.
+3. Keep hero copy in `dutyHeroState.ts`; keep fetch logic in hooks.
+4. Add tests for every changed state; re-run `lint`, `typecheck`, `test`.
+5. Update this doc, the `TESTING_GUIDE.md` rows and [`CHANGES.md`](../CHANGES.md).
