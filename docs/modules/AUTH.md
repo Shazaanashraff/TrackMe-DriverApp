@@ -16,6 +16,9 @@ here — that is the change protocol, not optional extra work.
 > their hooks) is gone. "Forgot password?" opens an info screen: the transport manager resets it in
 > WebAdmin (Manager › Drivers › Reset password). Email sign-in still works for older accounts.
 
+> **No self-registration (2026-12-22).** The unused `useRegister` hook and `api.register` were
+> removed: driver accounts are created by managers in WebAdmin, never in this app.
+
 ## What this doc must cover
 
 Template section order: Purpose · Key files (one job each) · Data flow · Contracts (API/socket/
