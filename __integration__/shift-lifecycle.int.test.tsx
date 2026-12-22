@@ -63,13 +63,20 @@ jest.mock('expo-location', () => ({
   Accuracy: { High: 4 },
 }));
 
-// Same fake socket shape as __integration__/tracking.int.test.tsx: only
-// socket.io-client is mocked, so services/socket.ts and services/locationDispatch.ts
-// run for real against this fake wire.
+// Only socket.io-client is mocked, so services/socket.ts and
+// services/locationDispatch.ts run for real against this fake wire. Like the real
+// socket.io client, the fake keeps every listener for an event: DriverDashboard adds
+// its own 'connect' listener (refresh the assignment after a reconnect) next to
+// services/socket.ts's, and a fake that kept only the last one would silently drop
+// the socket service's listener, so the app would never see itself as connected.
 const mockSocket = { connected: false, on: jest.fn(), off: jest.fn(), emit: jest.fn(), disconnect: jest.fn() };
-const handlers: Record<string, (...args: unknown[]) => void> = {};
+const handlers: Record<string, Array<(...args: unknown[]) => void>> = {};
 mockSocket.on.mockImplementation((event: string, cb: (...args: unknown[]) => void) => {
-  handlers[event] = cb;
+  (handlers[event] ||= []).push(cb);
+});
+mockSocket.off.mockImplementation((event: string, cb?: (...args: unknown[]) => void) => {
+  if (!handlers[event]) return;
+  handlers[event] = cb ? handlers[event].filter((h) => h !== cb) : [];
 });
 jest.mock('socket.io-client', () => ({
   __esModule: true,
@@ -79,7 +86,7 @@ jest.mock('socket.io-client', () => ({
 function simulateSocketConnect() {
   mockSocket.connected = true;
   act(() => {
-    handlers['connect']?.();
+    for (const handler of handlers['connect'] ?? []) handler();
   });
 }
 
