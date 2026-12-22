@@ -1,7 +1,8 @@
 # Driver App Testing Guide (Traceability)
 
 > Maps each unit/flow to test type, file, cases, and update trigger. Paths are relative to
-> `src/` unless they start with `__integration__/` or `.maestro/`. Rows marked *not written yet*
+> `src/` unless they start with `__integration__/` or `.maestro/`. Where each kind of test lives
+> and how to run it: [`README.md`](README.md). Rows marked *not written yet*
 > name a planned test that does not exist.
 > Types: **unit** (Jest+RTL), **int** (contract, mocked network/socket), **e2e** (Maestro).
 
@@ -157,14 +158,23 @@
 | BoardingRosterScreen (enrolled roster page) | unit (Jest+RTL) | src/screens/__tests__/BoardingRosterScreen.test.tsx | count summary, every rider + status pill (ON/OFF/NOT_BOARDED), guests section, empty state, error state, back | roster page layout, status mapping, or guests handling changes |
 | On-board roster flow | e2e | .maestro/on-board-roster.yaml | login → tap "On board" card → assert roster page | Home card entry point or roster screen title changes |
 
-## Existing tests (keep green)
-- helpers/__tests__/formatters.test.js ✓
-- helpers/__tests__/geo.test.js ✓
-- components/ui/__tests__/components.test.js ✓
-- screens/__tests__/DriverDashboard.test.js ✓
-
-Run `npm test` for the current suite size. See the sections above for
-per-area coverage — this list is not exhaustive, just the pre-Signal-Ink baseline.
-
+## Journeys and removals
+| Item | Type | Test file | Cases | Update when |
+|---|---|---|---|---|
 | Pickup / Drop journey choice | unit (Jest+RTL) | src/features/dashboard/__tests__/journeys.test.ts, JourneyPicker.test.tsx, SetUpJourneyCard.test.tsx, CustomRouteCard.test.tsx (journey label); src/screens/__tests__/DriverDashboard.test.js (`pickup and drop journeys`); src/services/__tests__/routeRecorder.test.ts (`journeys`); src/hooks/customRoute/__tests__/customRoute.test.ts; src/hooks/__tests__/useTrackingSession.test.ts (`the chosen journey`); src/services/__tests__/socket.test.ts | no choice for a single-route vehicle or an older backend; both journeys offered and preselected by time of day; each journey shows its own progress; the ride is recorded and uploaded against the chosen journey (never glued onto the other); the choice is sent with GO and repeated on reconnect / offline start, then forgotten at End; picker locked on duty; a missing journey can be set up and GO is refused until it exists | the journey rules, `GET /current` shape, `driver:start-tracking` payload or recorder change |
 | Removed 2026-12-22 (legacy cleanup) | — | — | rows and tests for TripHistoryScreen, useDriverTripsQuery, StatChip, InfoRow, the `constants/theme.js` shim, usePlaceName, useRegister/`api.register`, useUpdateVehicle/`api.updateVehicle`, and the unused formatCurrency/formatDate/formatDateTime were deleted with the code | — |
+
+## Harness, config and integration flows
+| Item | Type | Test file | Cases | Update when |
+|---|---|---|---|---|
+| Login role gate, end to end | int | __integration__/login-rolegate-flow.int.test.tsx | through the real LoginScreen: a non-driver account is rejected and nothing is saved, then a driver signs in and reaches the dashboard | login screen, `useLogin` gate or navigator gate changes |
+| Shift lifecycle | int | __integration__/shift-lifecycle.int.test.tsx | login → go on duty → location stream → end duty, against the socket contract | GO/END wiring, session or socket payloads change |
+| Offline scan → replay → roster | int | __integration__/offline-scan-roster.int.test.tsx | a scan made offline is queued, replayed once the backend is healthy, and the roster reflects it | scan queue, replay or roster invalidation changes |
+| config.js URL resolution | unit | __tests__/config.test.js | `EXPO_PUBLIC_API_URL` wins; `EXPO_PUBLIC_API_HOST` fallback; `localhost` last; `EXPO_PUBLIC_SOCKET_URL` overrides the socket only | an `EXPO_PUBLIC_*` variable or `config.js` changes |
+| ErrorBoundary | unit | components/__tests__/ErrorBoundary.test.tsx | children render, fallback on a throw, Reload calls `onReset` and clears the error | crash fallback changes |
+| ErrorState / InlineError / OfflineBanner (per file) | unit | components/ui/__tests__/ErrorState.test.tsx, InlineError.test.tsx, OfflineBanner.test.tsx | userMessage + Retry + message override + compact; nothing for an empty message; offline vs degraded copy, hidden online | error or offline UX changes |
+| safeRemove (expo-location web teardown guard) | unit | hooks/__tests__/safeRemove.test.ts | removes a healthy subscription, swallows a throwing `remove()`, no-op for null | location watcher teardown changes |
+| queryKeys | unit | lib/__tests__/queryKeys.test.ts | stable keys | `lib/queryKeys.ts` changes |
+| Jest/TS harness probes | unit | lib/__tests__/_smoke.test.ts, lib/__tests__/_alias_probe.test.ts | TS tests run under jest-expo; the `@` path alias resolves | Jest, Babel or tsconfig alias config changes |
+
+| helpers: formatters + geo | unit | helpers/__tests__/formatters.test.js, helpers/__tests__/geo.test.js | `formatTime` ("02:30 PM", invalid input); haversine distance, breadcrumb cap/halving and total distance | `helpers/formatters.js` or `helpers/geo.js` changes |

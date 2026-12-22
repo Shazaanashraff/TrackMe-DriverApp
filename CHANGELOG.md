@@ -1,13 +1,16 @@
 # Changelog — driver-app
 
 Release-facing history, rolled up from [`docs/CHANGES.md`](docs/CHANGES.md) at release time —
-see [`docs/guides/RELEASING.md`](docs/processes/RELEASING.md).
+see [`docs/processes/RELEASING.md`](docs/processes/RELEASING.md).
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
 ### Changed
+- Documentation moved into the shared Track Me layout (2026-12-22): `docs/overview/`,
+  `docs/modules/`, `docs/processes/`, `docs/testing/`, `docs/design/`, `docs/history/`; every
+  module doc now matches the code. Map: [`docs/README.md`](docs/README.md).
 - Documentation restructured: `CLAUDE.md` is now a router; per-module docs live in
   `docs/modules/`, workflow guides in `docs/guides/`, session log in `docs/CHANGES.md`.
 

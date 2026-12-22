@@ -71,16 +71,19 @@ src/
     useLocationBroadcast.ts foreground watch → locationDispatch
     useBackgroundTracking.ts background permission + task start/stop
     useAppUpdateCheck.ts    direct-APK update check
+    useAuthedRequest.ts     calls an api fn through AuthContext.authenticatedRequest (401 → refresh → retry)
+    useReduceMotion.ts      follows the phone's Reduce Motion setting
   helpers/                formatters (formatTime), geo, locationUtils, appVersion
   components/
-    ui/                   Signal Ink primitives (see CLAUDE.md's table)
+    ui/                   Signal Ink primitives (see CLAUDE.md's table), incl. PressableScale /
+                          FadeInItem micro animations
     ErrorBoundary.tsx, PermissionDeniedState.tsx, ShiftVehicleIcon.js
   features/
     dashboard/            DutyHero, GoButton, VehicleCard, OnBoardCard, CustomRouteCard,
                           JourneyPicker, SetUpJourneyCard, StopNameSheet,
                           BackgroundLocationDisclosure, dutyHeroState.ts, journeys.ts,
                           useSocketConnection.ts
-    boarding/             useBoardingScan.ts
+    boarding/             useBoardingScan.ts, ScanFeedbackBanner.tsx
     profile/              EnrollmentKeyCard
     communications/       Riders tab, rider profile, messages, absences, broadcasts
   navigation/AppNavigator.js
@@ -90,11 +93,14 @@ src/
 
 ## Screen size
 
-The restructure aimed at ≤250 lines per screen. Today `DriverDashboard.tsx` (~450),
-`QRScannerScreen.tsx` (~370) and `DriverProfileScreen.js` (~290) are over that; split further
+The restructure aimed at ≤250 lines per screen. Today `DriverDashboard.tsx` (~480),
+`QRScannerScreen.tsx` (~350) and `DriverProfileScreen.js` (~290) are over that; split further
 when you next make a large change to one of them.
 
 ## Industry-standard bar
 Same as user-app: UI/data separation, one cache/fetch layer, typed contracts, test pyramid,
 explicit error UX — **plus** a robust, battery-aware, offline-tolerant location broadcaster
-(LOCATION_TRACKING.md) since that is the driver app's core job.
+([LOCATION_TRACKING.md](../modules/LOCATION_TRACKING.md)) since that is the driver app's core job.
+
+Per-module detail (files, contracts, tests) lives in [`../modules/`](../README.md#modules); the
+app shell (providers, navigation, config) is [APP_SHELL.md](../modules/APP_SHELL.md).

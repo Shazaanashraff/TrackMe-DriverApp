@@ -8,7 +8,7 @@ route the backend builds from them. Backend side: [`backend CUSTOM_ROUTES.md`](h
 v2 has no separate recording mode: the driver just drives their normal journey.
 
 **Consumed by:** the Home screen ([`DASHBOARD.md`](DASHBOARD.md)); fed by the same GPS pipeline as the live
-broadcast ([`../LOCATION_TRACKING.md`](LOCATION_TRACKING.md)).
+broadcast ([`LOCATION_TRACKING.md`](LOCATION_TRACKING.md)).
 
 ---
 

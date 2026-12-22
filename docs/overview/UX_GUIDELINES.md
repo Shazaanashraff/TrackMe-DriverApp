@@ -32,7 +32,9 @@
   driver role-gate message is friendly and specific.
 
 ## Micro-interactions
-- Haptics on start/stop tracking and errors (`expo-haptics`).
+- Haptics: `expo-haptics` is **not installed** (todo 077 is open). Today the scan banner uses
+  React Native `Vibration` (one buzz for a recorded scan, a double buzz for a refused one).
+- Press scaling (`PressableScale`) and list fade-in (`FadeInItem`), both off under Reduce Motion.
 - Smooth transitions; reserve space for async content; pull-to-refresh on lists.
 - Respect safe areas + the Inter type scale (`src/theme/`); support dynamic font sizing.
 

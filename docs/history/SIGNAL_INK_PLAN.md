@@ -1,5 +1,7 @@
 # Signal Ink — Driver App Redesign Plan
 
+> **Historical:** the Signal Ink redesign plan (done 2026-07-17), kept for the record; it may not match the code. The living spec is [`../design/STYLEGUIDE.md`](../design/STYLEGUIDE.md).
+
 **Target repo:** `driver-app/` (TrackMe Driver submodule)
 **Direction:** Signal Ink (locked) — user-app ShuttleGo tokens + navy duty hero + bottom tabs.
 **Style authority:** [`STYLEGUIDE.md`](../design/STYLEGUIDE.md) — read it FIRST; it wins every visual conflict.

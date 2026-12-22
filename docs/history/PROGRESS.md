@@ -1,5 +1,7 @@
 # Driver App Progress
 
+> **Historical:** a progress log of the 2026 restructure phases, kept for the record; it may not match the code. What each change did is in [`../CHANGES.md`](../CHANGES.md).
+
 > Tracks **driver-app** work only. The backlog lives in `todos/todo-list.md`; what each session
 > shipped is in [CHANGES.md](../CHANGES.md). Backend tasks live in `backend/docs/`, not here.
 

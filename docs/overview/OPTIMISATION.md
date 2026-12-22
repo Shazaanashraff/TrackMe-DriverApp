@@ -10,13 +10,17 @@
 - Lists (riders, boarding roster) scroll smoothly.
 - Cold start < 3s; tracking starts within ~2s of tapping start.
 
-## 1. Location batching & battery (the big one — TODO 071)
-- `Accuracy.High` default (not `BestForNavigation`); expose a high-accuracy toggle.
-- **Adaptive interval**: emit faster when moving, slower when stationary; **skip emits below a
-  min distance delta** (use `locationUtils.distance`). Huge battery saver vs. fixed 3s.
-- Batch fixes into one emit per N seconds if the backend accepts arrays (else send latest).
-- **Stop the watcher the instant tracking stops** — a leaked watcher is the #1 drain.
-- Use `expo-keep-awake` only while the dashboard is foreground + tracking.
+## 1. Location batching & battery (the big one — TODO 071) — partly done
+- (done) `Accuracy.High` (not `BestForNavigation`) in both the foreground watcher and the
+  background task. No high-accuracy toggle yet.
+- (done) **Min-distance / min-time gate**: `locationDispatch` drops a fix closer than 3 m and
+  sooner than 2.5 s after the last one (`shouldEmit`), and re-sends the last fix every 30 s while
+  parked so the backend's 90 s stale sweep never ends a live shift.
+- Not done: an adaptive interval (faster when moving, slower when stationary) and batching several
+  fixes into one emit (the backend takes one fix per `driver:location`).
+- (done) **Stop the watcher the instant tracking stops** — a leaked watcher is the #1 drain.
+- (done) `expo-keep-awake` only while on duty in the foreground (released when background
+  tracking takes over).
 
 ## 2. Background tracking (TODO 072) — (done)
 - Implemented in `services/backgroundLocation.ts` + `hooks/useBackgroundTracking.ts`: `expo-location`
@@ -25,10 +29,11 @@
 
 ## 3. Offline GPS buffer (TODO 073) — (done)
 - `services/locationDispatch.ts`: a buffer of the last `MAX_BUFFER_SIZE` (50) fixes, persisted to
-  AsyncStorage, replayed in order on reconnect. See LOCATION_TRACKING.md.
+  AsyncStorage, replayed in order on reconnect. See [LOCATION_TRACKING.md](../modules/LOCATION_TRACKING.md).
 
-## 4. Lists (TODO 070)
-- `FlatList` with `keyExtractor`, `getItemLayout`, `windowSize`, `removeClippedSubviews`,
+## 4. Lists (TODO 070, retired)
+- The rider directory and the boarding roster use `FlatList`. Still worth applying where a list grows:
+  `FlatList` with `keyExtractor`, `getItemLayout`, `windowSize`, `removeClippedSubviews`,
   `maxToRenderPerBatch`; memoized rows + stable callbacks; pull-to-refresh → `refetch`.
 
 ## 5. Re-render hygiene
@@ -48,7 +53,7 @@
   two changes took `expo export --platform android` from 14.1 MB to 4.5 MB.)
 
 ## 7. Network
-- Caching per DATA_LAYER.md (vehicle, routes, boarding, communications persisted).
+- Caching per [DATA_LAYER.md](DATA_LAYER.md) (me, vehicle, routes, boarding, communications persisted).
 
 ## Verification
 Completion tests assert the technique is present (adaptive interval, min-distance skip, buffer

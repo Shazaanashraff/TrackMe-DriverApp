@@ -18,9 +18,23 @@ when source under `src/` changed. One entry per session/PR is enough.
 - **Follow-ups / known issues:** <or "none">
 ```
 
-Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASING.md`](processes/RELEASING.md).
+Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`processes/RELEASING.md`](processes/RELEASING.md).
 
 ---
+
+## 2026-12-22 — Docs moved into the shared layout; every module doc checked against the code
+- **Branch:** claude/project-thread-2yu7g9
+- **Modules touched:** docs only — all of [modules/](README.md#modules), new [APP_SHELL](modules/APP_SHELL.md)
+- **What changed:**
+  - Docs moved (with `git mv`) into `overview/`, `modules/`, `processes/`, `testing/`, `design/` and `history/`. `LOCATION_TRACKING.md` is now `modules/LOCATION_TRACKING.md`; the root `DESIGN.md` and `redesign/STYLEGUIDE.md` are in `design/`; finished plans are in `history/` with a "Historical:" line. `modules/BUS_REGISTRATION.md` (a removed feature) was deleted; what the driver sees with no vehicle is now in DASHBOARD.
+  - The AUTH, DASHBOARD, BOARDING, PROFILE and OFFLINE_STATUS stubs are written from `src`; COMMUNICATIONS and LOCATION_TRACKING gain the template sections; new APP_SHELL. Corrections: the driver role gate is in `useLogin`, not `LoginScreen`; tokens are in AsyncStorage (no SecureStore); `accuracy` is sent on `driver:location`; private messages are gone from the CLAUDE.md map; `expo-haptics` is not installed.
+  - New `processes/SETUP.md`, `processes/BRANCHING_AND_PRS.md`, `processes/DOCS_RULES.md` (from QA_UPDATE_TRIGGERS) and `testing/README.md`; `docs/README.md` lists every doc; CLAUDE.md has the "Every change updates its docs" rule; root README is short with a Documentation section.
+  - Every link fixed; links into other Track Me repos are full GitHub URLs. `scripts/check-docs.mjs`, `.githooks/pre-push`, `.github/ISSUE_TEMPLATE/task.yml`, copilot instructions and code comments name the new paths; check-docs knows APP_SHELL and the rest of the GPS files.
+- **Why:** one docs layout across the four Track Me repos, and docs that match the code.
+- **Contract impact:** none.
+- **Tests:** none changed (two `__integration__` comments name the new TESTING_GUIDE path). TESTING_GUIDE gains rows for the integration flows, config, ErrorBoundary and harness tests that had none.
+- **Docs updated:** everything under `docs/`, CLAUDE.md, README.md, CHANGELOG.md.
+- **Follow-ups / known issues:** `todos/` still cites the old doc paths (left as it is; `docs/README.md` explains). `store-assets/PLAY_LISTING.md` and `scripts/generate-brand-assets.py`, named in RELEASING, are not in this repo.
 
 ## 2026-12-22 — Driver walk-through: lost rides, stuck shifts, scan feedback and micro animations
 - **Branch:** claude/project-thread-x2nlcr

@@ -1,5 +1,7 @@
 # Driver App — Implementation Guide
 
+> **Historical:** the 2026-07 guide for executing the restructure todos, kept for the record; it may not match the code. Today's process is in [`../processes/ADDING_A_FEATURE.md`](../processes/ADDING_A_FEATURE.md).
+
 > How to execute each TODO type and how to prove it's done. Mirrors user-app's guide; adds
 > location/tracking specifics. The per-TODO `todos/active/NNN-slug.md` gives specifics.
 

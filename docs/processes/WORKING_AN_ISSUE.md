@@ -33,6 +33,8 @@ Find the owning module via [`../../CLAUDE.md`](../../CLAUDE.md) → "Where to lo
 The actual change loop — layering, tests-as-you-go, module doc updates — is
 [`ADDING_A_FEATURE.md`](ADDING_A_FEATURE.md). This doc is only the wrapper around it that's
 specific to issues.
+Branch names, PR description and merge rules for every PR are in
+[`BRANCHING_AND_PRS.md`](BRANCHING_AND_PRS.md).
 
 ## 3. Regression gate — must be green before a PR opens
 
@@ -48,7 +50,7 @@ npm run test:e2e:dry   # maestro --dry-run; run test:e2e for real on a device/si
 - That checklist is a **floor, not a ceiling** — if the change touches something it didn't
   anticipate, add the test per [`ADDING_A_TEST.md`](../testing/ADDING_A_TEST.md) and run it too.
 - **Touches GPS broadcast, the socket, or duty state?** Read
-  [`../LOCATION_TRACKING.md`](../modules/LOCATION_TRACKING.md) first — this is the one path where a
+  [`../modules/LOCATION_TRACKING.md`](../modules/LOCATION_TRACKING.md) first — this is the one path where a
   regression is invisible from inside this app and only shows up as a stale bus for passengers.
   Changing a socket event also means updating
   [`backend/docs/modules/REALTIME.md`](https://github.com/Shazaanashraff/TrackMe-backend/blob/main/docs/modules/REALTIME.md).
