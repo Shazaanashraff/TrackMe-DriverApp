@@ -3,7 +3,7 @@ import { View, StatusBar, StyleSheet, Linking, Pressable, ActivityIndicator } fr
 // react-native's own SafeAreaView is a no-op on Android; only this one applies insets there.
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { theme } from '../theme';
 import AppText from '../components/ui/AppText';
 import ScreenHeader from '../components/ui/ScreenHeader';
