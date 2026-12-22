@@ -40,6 +40,12 @@
 - Verify **Hermes** (SDK 54 default). Lazy-load heavy screens. Defer
   post-navigation work with `InteractionManager.runAfterInteractions`. Audit fonts/deps on the
   critical path (UberMove loads at splash — keep it lean).
+- **Import icons and fonts one piece at a time.** `import { Ionicons } from '@expo/vector-icons'`
+  packs all 19 icon fonts (~4 MB) plus ~1.6 MB of glyph maps; use
+  `import Ionicons from '@expo/vector-icons/Ionicons'`. Likewise `@expo-google-fonts/inter` packs
+  all 18 Inter files (~6 MB); import each weight from `@expo-google-fonts/inter/<weight>` and
+  `useFonts` from `expo-font`. Guarded by `src/__tests__/smallImports.test.js`. (Dec 2026: these
+  two changes took `expo export --platform android` from 14.1 MB to 4.5 MB.)
 
 ## 7. Network
 - Caching per DATA_LAYER.md (bus/routes/trips persisted). Pagination + `keepPreviousData`

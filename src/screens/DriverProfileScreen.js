@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, StatusBar, ScrollView, StyleSheet, Pressable } from 'react-native';
 // react-native's own SafeAreaView is a no-op on Android; only this one applies insets there.
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAuth } from '../context/AuthContext';
 import { useLogout, useMeQuery, useMyEnrollmentKeyQuery } from '../hooks/auth';
 import { useMyVehicleQuery } from '../hooks/vehicle';
