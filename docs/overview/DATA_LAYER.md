@@ -10,7 +10,7 @@
 3. Feature hooks hooks/<domain>/index.ts      useMyVehicleQuery(), useRouteDetailsQuery(), …
 ```
 UI calls only layer 3. (Exception: `features/communications/` has its own small transport on
-top of `requestJson` — see [modules/COMMUNICATIONS.md](modules/COMMUNICATIONS.md).)
+top of `requestJson` — see [modules/COMMUNICATIONS.md](../modules/COMMUNICATIONS.md).)
 
 ## 1. Transport (`services/api/transport.ts`)
 - Single `fetch` wrapper; `AbortController` timeout (15 s) → `timeout` AppError.

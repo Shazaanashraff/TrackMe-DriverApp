@@ -4,7 +4,7 @@ Driver sign-in, session/token refresh, and the driver-only role gate.
 
 **Status:** `PLANNED (doc)` — the code is shipped; **this document is not yet written**.
 Do not read its absence as "no such feature". Read the source below, then fill this file in from
-[`../guides/_MODULE_TEMPLATE.md`](../guides/_MODULE_TEMPLATE.md) as part of your next change
+[`../guides/_MODULE_TEMPLATE.md`](../processes/templates/MODULE_TEMPLATE.md) as part of your next change
 here — that is the change protocol, not optional extra work.
 
 ## Source of truth until this doc exists

@@ -13,9 +13,9 @@
  * Rules:
  *  1. src/ changed            → docs/CHANGES.md must have an entry in the same range.
  *  2. a module's code changed → that module's docs/modules/<NAME>.md should change too.
- *  3. tests changed           → docs/TESTING_GUIDE.md should change too.
+ *  3. tests changed           → docs/testing/TESTING_GUIDE.md should change too.
  *
- * Keep the MODULES map in sync when you add a module doc.
+ * Keep the MODULES map in sync when you add a module doc (see docs/processes/DOCS_RULES.md).
  */
 
 import { execFileSync } from 'node:child_process';
@@ -35,7 +35,7 @@ function git(...a) {
 
 /** Path globs that belong to each module doc. A file may match several. */
 const MODULES = [
-  { doc: 'docs/LOCATION_TRACKING.md', label: 'location-tracking', match: [
+  { doc: 'docs/modules/LOCATION_TRACKING.md', label: 'location-tracking', match: [
     /^src\/services\/socket\./, /^src\/helpers\/locationUtils/, /^src\/helpers\/geo\./,
     /emitLocation/, /useSocketConnection/,
   ]},
@@ -110,9 +110,9 @@ for (const m of MODULES) {
 }
 
 // Rule 3 — testing guide
-if (touched(/__tests__|\.test\.|\.spec\.|^\.maestro\//) && !changedDoc('docs/TESTING_GUIDE.md')) {
+if (touched(/__tests__|\.test\.|\.spec\.|^\.maestro\//) && !changedDoc('docs/testing/TESTING_GUIDE.md')) {
   findings.push(
-    'tests changed but docs/TESTING_GUIDE.md was not updated.\n' +
+    'tests changed but docs/testing/TESTING_GUIDE.md was not updated.\n' +
     '     Every test needs a traceability row.'
   );
 }
@@ -127,7 +127,7 @@ console.error(`\n${bar}\n  DOCS CHECK — ${findings.length} thing(s) to look at
 findings.forEach((f, i) => console.error(`  ${i + 1}. ${f}`));
 console.error(
   `${bar}\n` +
-  `  Guides: docs/guides/ADDING_A_FEATURE.md · ADDING_A_TEST.md\n` +
+  `  Guides: docs/processes/ADDING_A_FEATURE.md · docs/testing/ADDING_A_TEST.md · docs/processes/DOCS_RULES.md\n` +
   (strict
     ? '  --strict is on: push blocked.\n'
     : '  This is a warning, not a block. Push proceeding.\n') +

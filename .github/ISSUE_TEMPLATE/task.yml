@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        See `docs/guides/WORKING_AN_ISSUE.md` for how this gets picked up and merged —
+        See `docs/processes/WORKING_AN_ISSUE.md` for how this gets picked up and merged —
         applies the same whether it's a scheduled agent or a manual session.
   - type: textarea
     id: summary
@@ -39,7 +39,7 @@ body:
       label: Regression tests required
       description: >
         Exact commands that must be green before this can merge. This is a floor, not a ceiling —
-        the assignee adds more if the change needs it (see docs/guides/ADDING_A_TEST.md).
+        the assignee adds more if the change needs it (see docs/testing/ADDING_A_TEST.md).
       value: |
         - [ ] `npm test`
         - [ ] `npm run typecheck`
@@ -53,5 +53,5 @@ body:
     attributes:
       label: Location broadcast / socket impact
       options:
-        - label: This touches GPS broadcast, duty state, or a socket event (read LOCATION_TRACKING.md first; socket changes also update backend REALTIME.md)
+        - label: This touches GPS broadcast, duty state, or a socket event (read docs/modules/LOCATION_TRACKING.md first; socket changes also update the backend repo's docs/modules/REALTIME.md)
           required: false

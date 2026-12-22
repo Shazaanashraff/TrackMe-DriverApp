@@ -5,7 +5,7 @@
 restructured into a dark navy hero. Locked 2026-07-17.
 **Preview:** `../../..//design-previews/driver-app-redesign/index.html` (phone #2) — run the
 `design-previews` config in `.claude/launch.json` → http://localhost:4173
-**Companion doc:** [`SIGNAL_INK_PLAN.md`](SIGNAL_INK_PLAN.md) — the phased implementation plan.
+**Companion doc:** [`SIGNAL_INK_PLAN.md`](../history/SIGNAL_INK_PLAN.md) — the phased implementation plan.
 
 This document is the single source of truth for every visual decision. If a screen spec in the
 plan ever conflicts with this guide, this guide wins.

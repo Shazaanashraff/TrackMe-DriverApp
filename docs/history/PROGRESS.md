@@ -1,7 +1,7 @@
 # Driver App Progress
 
 > Tracks **driver-app** work only. The backlog lives in `todos/todo-list.md`; what each session
-> shipped is in [CHANGES.md](CHANGES.md). Backend tasks live in `backend/docs/`, not here.
+> shipped is in [CHANGES.md](../CHANGES.md). Backend tasks live in `backend/docs/`, not here.
 
 ## Restructure phases (todos/todo-list.md)
 | Phase | Theme | Status (2026-12-22) |

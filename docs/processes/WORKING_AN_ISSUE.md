@@ -46,12 +46,12 @@ npm run test:e2e:dry   # maestro --dry-run; run test:e2e for real on a device/si
 
 - Run every command listed in the issue's "Regression tests required" checklist.
 - That checklist is a **floor, not a ceiling** — if the change touches something it didn't
-  anticipate, add the test per [`ADDING_A_TEST.md`](ADDING_A_TEST.md) and run it too.
+  anticipate, add the test per [`ADDING_A_TEST.md`](../testing/ADDING_A_TEST.md) and run it too.
 - **Touches GPS broadcast, the socket, or duty state?** Read
-  [`../LOCATION_TRACKING.md`](../LOCATION_TRACKING.md) first — this is the one path where a
+  [`../LOCATION_TRACKING.md`](../modules/LOCATION_TRACKING.md) first — this is the one path where a
   regression is invisible from inside this app and only shows up as a stale bus for passengers.
   Changing a socket event also means updating
-  [`backend/docs/modules/REALTIME.md`](../../../backend/docs/modules/REALTIME.md).
+  [`backend/docs/modules/REALTIME.md`](https://github.com/Shazaanashraff/TrackMe-backend/blob/main/docs/modules/REALTIME.md).
 - Can't get a listed check green and the fix is genuinely out of scope for this issue? Say so in
   the PR body — don't merge around a red check or quietly drop it from the list.
 
@@ -97,7 +97,7 @@ restate the regression checklist with boxes actually checked, not a bare "tests 
 - [ ] Branch `issue/<N>-<slug>`.
 - [ ] Change follows [`ADDING_A_FEATURE.md`](ADDING_A_FEATURE.md).
 - [ ] Every regression test in the issue's checklist ran green, plus anything
-      [`ADDING_A_TEST.md`](ADDING_A_TEST.md) called for on top of it.
+      [`ADDING_A_TEST.md`](../testing/ADDING_A_TEST.md) called for on top of it.
 - [ ] `typecheck` + `lint` clean.
 - [ ] Socket contract changes reflected in `backend/docs/modules/REALTIME.md`.
 - [ ] PR body has `Closes #<N>` and the checked-off regression list.

@@ -3,7 +3,7 @@
 > Client side of the API + socket contract: for every fetch/emit, assert what is sent (URL/
 > method/headers/payload shape+size / socket event+payload), what the app does with each
 > response/ack, and how the UI reacts (success/empty/error/offline/permission). Backend's
-> server-side matrix stays canonical at `backend/docs/TEST_PLAN_INTEGRATION.md`.
+> server-side matrix stays canonical in the backend repo: [`TEST_PLAN_INTEGRATION.md`](https://github.com/Shazaanashraff/TrackMe-backend/blob/main/docs/testing/TEST_PLAN_INTEGRATION.md).
 
 ## Harness
 Jest + a fetch mock (control status/body/latency/failure) and a socket mock (control
@@ -52,6 +52,6 @@ Token refresh on 401 retries once then logs out; mutations invalidate correct ke
 mutation resumes on reconnect; persisted reads survive cold start; no token in any body.
 
 ## Canonical references
-- Backend CRUD + websocket matrix: `backend/docs/TEST_PLAN_INTEGRATION.md`
+- Backend CRUD + websocket matrix: [backend `TEST_PLAN_INTEGRATION.md`](https://github.com/Shazaanashraff/TrackMe-backend/blob/main/docs/testing/TEST_PLAN_INTEGRATION.md)
 - Edge-case guide: `backend/docs/project/TEST_EDGE_CASES.md`
-- Client error UX: `docs/ERROR_HANDLING.md`; tracking: `docs/LOCATION_TRACKING.md`
+- Client error UX: [`ERROR_HANDLING.md`](../overview/ERROR_HANDLING.md); tracking: [`LOCATION_TRACKING.md`](../modules/LOCATION_TRACKING.md)

@@ -1,7 +1,7 @@
 # Changelog — driver-app
 
 Release-facing history, rolled up from [`docs/CHANGES.md`](docs/CHANGES.md) at release time —
-see [`docs/guides/RELEASING.md`](docs/guides/RELEASING.md).
+see [`docs/guides/RELEASING.md`](docs/processes/RELEASING.md).
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 

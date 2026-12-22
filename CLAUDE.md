@@ -14,11 +14,11 @@ one doc you need. Deep detail lives in [`docs/`](docs/README.md) — do not dupl
 1. Check claude-mem for prior context (`/mem-search <topic>`) before re-reading files.
 2. Open [`docs/README.md`](docs/README.md) — the documentation map.
 3. Doing feature / test / release work? Go straight to the matching guide:
-   - **Adding a feature** → [`docs/guides/ADDING_A_FEATURE.md`](docs/guides/ADDING_A_FEATURE.md)
-   - **Adding a test** → [`docs/guides/ADDING_A_TEST.md`](docs/guides/ADDING_A_TEST.md)
-   - **Cutting a release** → [`docs/guides/RELEASING.md`](docs/guides/RELEASING.md)
+   - **Adding a feature** → [`docs/guides/ADDING_A_FEATURE.md`](docs/processes/ADDING_A_FEATURE.md)
+   - **Adding a test** → [`docs/guides/ADDING_A_TEST.md`](docs/testing/ADDING_A_TEST.md)
+   - **Cutting a release** → [`docs/guides/RELEASING.md`](docs/processes/RELEASING.md)
    - **Working a GitHub issue** (agent routine/schedule or manual "finish up #N") →
-     [`docs/guides/WORKING_AN_ISSUE.md`](docs/guides/WORKING_AN_ISSUE.md)
+     [`docs/guides/WORKING_AN_ISSUE.md`](docs/processes/WORKING_AN_ISSUE.md)
 4. Before you push, append an entry to [`docs/CHANGES.md`](docs/CHANGES.md).
 
 **One-time setup per clone:**
@@ -27,7 +27,7 @@ git config core.hooksPath .githooks
 ```
 
 > **The hero path is location broadcast.** If a change touches GPS, the socket, or duty state, read
-> [`docs/LOCATION_TRACKING.md`](docs/LOCATION_TRACKING.md) first — passengers see a stale or absent
+> [`docs/LOCATION_TRACKING.md`](docs/modules/LOCATION_TRACKING.md) first — passengers see a stale or absent
 > bus when this breaks, and the failure is invisible from inside this app.
 
 ---
@@ -36,20 +36,19 @@ git config core.hooksPath .githooks
 
 | I need to… | Read |
 |---|---|
-| **GPS broadcast, duty state, socket emit** (the hero feature) | [`docs/LOCATION_TRACKING.md`](docs/LOCATION_TRACKING.md) |
+| **GPS broadcast, duty state, socket emit** (the hero feature) | [`docs/LOCATION_TRACKING.md`](docs/modules/LOCATION_TRACKING.md) |
 | Driver sign-in / session / role gate | [`docs/modules/AUTH.md`](docs/modules/AUTH.md) |
 | The Home/duty screen (DutyHero, GoButton, vehicle card) | [`docs/modules/DASHBOARD.md`](docs/modules/DASHBOARD.md) |
 | QR scanning + boarding/alighting + the on-board roster | [`docs/modules/BOARDING.md`](docs/modules/BOARDING.md) |
-| Vehicle registration (removed: managers assign vehicles) | [`docs/modules/BUS_REGISTRATION.md`](docs/modules/BUS_REGISTRATION.md) |
 | Recording + submitting custom routes | [`docs/modules/ROUTE_MANAGEMENT.md`](docs/modules/ROUTE_MANAGEMENT.md) |
 | Riders tab: rider messages, absences, quick broadcasts | [`docs/modules/COMMUNICATIONS.md`](docs/modules/COMMUNICATIONS.md) |
 | Driver profile | [`docs/modules/PROFILE.md`](docs/modules/PROFILE.md) |
 | Native-APK update check / install banner (direct-APK builds only) | [`docs/modules/APP_UPDATES.md`](docs/modules/APP_UPDATES.md) |
 | Offline / backend-status handling | [`docs/modules/OFFLINE_STATUS.md`](docs/modules/OFFLINE_STATUS.md) |
-| Data fetching / caching | [`docs/DATA_LAYER.md`](docs/DATA_LAYER.md) |
-| Error taxonomy + UI states | [`docs/ERROR_HANDLING.md`](docs/ERROR_HANDLING.md) |
-| Folder structure / layering / TS policy | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
-| The "Signal Ink" reskin | [`docs/redesign/SIGNAL_INK_PLAN.md`](docs/redesign/SIGNAL_INK_PLAN.md) · [`STYLEGUIDE.md`](docs/redesign/STYLEGUIDE.md) |
+| Data fetching / caching | [`docs/DATA_LAYER.md`](docs/overview/DATA_LAYER.md) |
+| Error taxonomy + UI states | [`docs/ERROR_HANDLING.md`](docs/overview/ERROR_HANDLING.md) |
+| Folder structure / layering / TS policy | [`docs/ARCHITECTURE.md`](docs/overview/ARCHITECTURE.md) |
+| The "Signal Ink" reskin | [`docs/redesign/SIGNAL_INK_PLAN.md`](docs/history/SIGNAL_INK_PLAN.md) · [`STYLEGUIDE.md`](docs/design/STYLEGUIDE.md) |
 
 ---
 
@@ -125,15 +124,15 @@ See `docs/modules/COMMUNICATIONS.md` for message, absence, broadcast, push, and 
 ## The non-negotiables
 
 - **Location broadcast is the product.** Don't change emit cadence, throttling (`shouldEmit`), or
-  duty state without reading [`docs/LOCATION_TRACKING.md`](docs/LOCATION_TRACKING.md) and adding tests.
+  duty state without reading [`docs/LOCATION_TRACKING.md`](docs/modules/LOCATION_TRACKING.md) and adding tests.
 - **Background tracking's `TaskManager.defineTask` stays at module scope.** It's registered from
   `App.js` because the OS can launch the process headless — moving it into a screen breaks it silently.
 - **No untested code.** Behaviour changes ship with tests + a
-  [`docs/TESTING_GUIDE.md`](docs/TESTING_GUIDE.md) row.
-- **No undocumented module.** Update the [`docs/modules/`](docs/modules/) doc, from
-  [`docs/guides/_MODULE_TEMPLATE.md`](docs/guides/_MODULE_TEMPLATE.md).
+  [`docs/TESTING_GUIDE.md`](docs/testing/TESTING_GUIDE.md) row.
+- **No undocumented module.** Update the [`docs/modules/`](docs/modules) doc, from
+  [`docs/guides/_MODULE_TEMPLATE.md`](docs/processes/templates/MODULE_TEMPLATE.md).
 - **Socket events are a backend contract.** Changing one means updating
-  [`backend/docs/modules/REALTIME.md`](../backend/docs/modules/REALTIME.md) too.
+  [`backend/docs/modules/REALTIME.md`](https://github.com/Shazaanashraff/TrackMe-backend/blob/main/docs/modules/REALTIME.md) too.
 - **Log the session.** Append to [`docs/CHANGES.md`](docs/CHANGES.md) before every push.
 
 ---

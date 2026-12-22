@@ -2,9 +2,9 @@
 
 > How the driver app is laid out today and the layering rules new code follows. The driver
 > app's **hero feature is broadcasting GPS** (not consuming a map), so the realtime/location
-> layer is first-class — see [LOCATION_TRACKING.md](LOCATION_TRACKING.md).
+> layer is first-class — see [LOCATION_TRACKING.md](../modules/LOCATION_TRACKING.md).
 > (This file used to be the "target structure" for the 2026-07 restructure todos; that
-> restructure is done and the plan is kept in [RESTRUCTURE_PLAN.md](RESTRUCTURE_PLAN.md).)
+> restructure is done and the plan is kept in [RESTRUCTURE_PLAN.md](../history/RESTRUCTURE_PLAN.md).)
 
 ## Stack (as installed)
 
@@ -38,7 +38,7 @@ backend
 - New files TypeScript; convert a `.js` only when you are editing it anyway.
 - Known exceptions: `features/boarding/useBoardingScan.ts` (a hook that lives in a feature folder)
   and `features/communications/` (owns its own transport and realtime bridge — see
-  [modules/COMMUNICATIONS.md](modules/COMMUNICATIONS.md)) import services directly.
+  [modules/COMMUNICATIONS.md](../modules/COMMUNICATIONS.md)) import services directly.
 
 ## Folder structure (as it is)
 

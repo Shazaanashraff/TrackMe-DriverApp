@@ -4,7 +4,7 @@ The Home/duty screen: DutyHero, GoButton, vehicle card, on-board card, custom-ro
 
 **Status:** `PLANNED (doc)` — the code is shipped; **this document is not yet written**.
 Do not read its absence as "no such feature". Read the source below, then fill this file in from
-[`../guides/_MODULE_TEMPLATE.md`](../guides/_MODULE_TEMPLATE.md) as part of your next change
+[`../guides/_MODULE_TEMPLATE.md`](../processes/templates/MODULE_TEMPLATE.md) as part of your next change
 here — that is the change protocol, not optional extra work.
 
 ## Source of truth until this doc exists
@@ -15,7 +15,7 @@ here — that is the change protocol, not optional extra work.
 > pressing GO with no connection puts the shift on duty locally (GPS buffering, amber hero, GO
 > reads END) and it is announced to the server on reconnect. `DriverDashboard` gates
 > `useLocationBroadcast` / `useBackgroundTracking` / keep-awake on `tracking || pending`. Full
-> description in [`../LOCATION_TRACKING.md`](../LOCATION_TRACKING.md) §"Offline go-on-duty".
+> description in [`../LOCATION_TRACKING.md`](LOCATION_TRACKING.md) §"Offline go-on-duty".
 
 > **QR boarding is optional (2026-10-06).** The On board card and the "Scan rider QR" quick
 > action render only when the driver has a vehicle **and** its route has the manager's per-route
@@ -37,7 +37,7 @@ Pay particular attention to:
 - the **backend contract** it depends on — verify real endpoint paths against `backend/src`
   rather than inferring them, and link the matching `backend/docs/modules/*.md`;
 - `dutyHeroState.ts` is a **pure state machine** for headline/subline/dot — test it directly;
-- its relationship to [`../LOCATION_TRACKING.md`](../LOCATION_TRACKING.md), which owns the GPS path.
+- its relationship to [`../LOCATION_TRACKING.md`](LOCATION_TRACKING.md), which owns the GPS path.
 
 ## Custom-route card (2026-11-04)
 

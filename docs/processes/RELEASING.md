@@ -33,12 +33,12 @@ npm run test:e2e:dry     # maestro test --dry-run .maestro
 ```
 - [ ] All four green.
 - [ ] [`CHANGES.md`](../CHANGES.md) has entries since the last tag.
-- [ ] Every touched module's [`modules/*.md`](../modules/) doc + [`TESTING_GUIDE.md`](../TESTING_GUIDE.md) updated.
-- [ ] **If GPS/socket behaviour changed**, [`LOCATION_TRACKING.md`](../LOCATION_TRACKING.md) is
+- [ ] Every touched module's [`modules/*.md`](../modules) doc + [`TESTING_GUIDE.md`](../testing/TESTING_GUIDE.md) updated.
+- [ ] **If GPS/socket behaviour changed**, [`LOCATION_TRACKING.md`](../modules/LOCATION_TRACKING.md) is
       updated and the emit path was exercised on a real device. A regression here is invisible
       inside this app and surfaces as missing buses in `user-app`.
 - [ ] Any socket contract change is reflected in
-      [`backend/docs/modules/REALTIME.md`](../../../backend/docs/modules/REALTIME.md).
+      [`backend/docs/modules/REALTIME.md`](https://github.com/Shazaanashraff/TrackMe-backend/blob/main/docs/modules/REALTIME.md).
 
 ## To set this up (the actual next task)
 
@@ -53,14 +53,14 @@ npm run test:e2e:dry     # maestro test --dry-run .maestro
 
 - [x] App name is **Pingo** and the Android `package` is `com.pingo.driverapp` (2026-10-14).
       Irreversible after the first Play Console upload.
-- [x] Icons regenerated 2026-10-14 by `scripts/generate-brand-assets.py driver` (navy tile so it
+- [x] Icons regenerated 2026-10-14 by `scripts/generate-brand-assets.py driver` (a script kept outside this repo) (navy tile so it
       is distinguishable from the passenger app): `icon.png`, `adaptive-icon.png`,
       `adaptive-icon-monochrome.png`, `splash.png`, `favicon.png`, and
       `store-assets/play-icon-512.png` + `feature-graphic-1024x500.png`.
 - [x] Privacy policy — published and updated to Pingo Driver / `com.pingo.driverapp`
       (2026-10-14), covers background location + camera.
 - [x] Store copy, **background-location declaration text + demo-video script**, and Data-safety
-      answers drafted in [`store-assets/PLAY_LISTING.md`](../../store-assets/PLAY_LISTING.md).
+      answers drafted in `store-assets/PLAY_LISTING.md` (kept outside this repo; not tracked here).
 - [x] Signing credentials — EAS generated a keystore for `com.pingo.driverapp` on the first
       production build (2026-10-14). Download + back it up (`eas credentials -p android`).
 - [ ] Phone screenshots (min 2) — none exist yet; capture from a build.

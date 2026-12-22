@@ -1,13 +1,13 @@
 # Adding a test — driver-app
 
 How to add each kind of test here, and where it must be registered. This guide orients you;
-the authoritative coverage plans are [`../TEST_PLAN_UNIT.md`](../TEST_PLAN_UNIT.md),
-[`../TEST_PLAN_INTEGRATION.md`](../TEST_PLAN_INTEGRATION.md),
-[`../TEST_PLAN_E2E.md`](../TEST_PLAN_E2E.md), and the traceability table
-[`../TESTING_GUIDE.md`](../TESTING_GUIDE.md).
+the authoritative coverage plans are [`../TEST_PLAN_UNIT.md`](TEST_PLAN_UNIT.md),
+[`../TEST_PLAN_INTEGRATION.md`](TEST_PLAN_INTEGRATION.md),
+[`../TEST_PLAN_E2E.md`](TEST_PLAN_E2E.md), and the traceability table
+[`../TESTING_GUIDE.md`](TESTING_GUIDE.md).
 
 **Policy:** no untested code. Every changed behaviour gets a test **and** a `TESTING_GUIDE.md`
-row. [`../QA_UPDATE_TRIGGERS.md`](../QA_UPDATE_TRIGGERS.md) says exactly what triggers an update.
+row. [`../QA_UPDATE_TRIGGERS.md`](../processes/DOCS_RULES.md) says exactly what triggers an update.
 
 ## Which layer?
 
@@ -53,15 +53,15 @@ The hero path deserves its own care. When you touch location emit, duty state, o
   `helpers/geo.js` (haversine), `features/dashboard/dutyHeroState.ts` (the headline/subline state
   machine). These are where regressions are cheapest to catch.
 - assert the socket contract (`driver:start-tracking` / `driver:location` / `driver:stop-tracking`)
-  against [`backend/docs/modules/REALTIME.md`](../../../backend/docs/modules/REALTIME.md).
+  against [`backend/docs/modules/REALTIME.md`](https://github.com/Shazaanashraff/TrackMe-backend/blob/main/docs/modules/REALTIME.md).
 - remember a GPS regression is **invisible in this app** — it surfaces as missing buses in
-  `user-app`. Read [`../LOCATION_TRACKING.md`](../LOCATION_TRACKING.md) before changing cadence.
+  `user-app`. Read [`../LOCATION_TRACKING.md`](../modules/LOCATION_TRACKING.md) before changing cadence.
 
 
 ---
 
 ## Register it (don't skip)
 
-1. Add/append the row in [`../TESTING_GUIDE.md`](../TESTING_GUIDE.md): behaviour ↔ file ↔ layer ↔ trigger.
+1. Add/append the row in [`../TESTING_GUIDE.md`](TESTING_GUIDE.md): behaviour ↔ file ↔ layer ↔ trigger.
 2. Add the test file to the matching `TEST_PLAN_*` doc if it introduces a new coverage area.
 3. Keep `lint`, `typecheck`, `test`, and `test:e2e:dry` green before marking done.
