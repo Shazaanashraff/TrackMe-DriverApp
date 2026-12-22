@@ -38,7 +38,7 @@ Pure async fns grouped by domain; `authHeaders(token)` builds the bearer header.
 ```ts
 export const qk = {
   me: () => ['me'],
-  myEnrollmentKey: () => ['me', 'enrollment-key'],
+  myEnrollmentKey: () => ['enrollment-key', 'mine'], // not persisted (credential)
   myVehicle: () => ['vehicle', 'mine'],
   route: (routeId) => ['routes', 'detail', routeId],
   customRoute: () => ['custom-route', 'current'],
@@ -57,7 +57,7 @@ Communications queries use `['communications', accountId, path]` directly.
 ## Caching policy (as coded)
 | Data | staleTime | Revalidate | Notes |
 |---|---|---|---|
-| me, enrollment key | default (30 s) | on mount + focus | manager edits/rotates them on another device |
+| me, enrollment key | default (30 s) | on mount + focus | manager edits/rotates them on another device; the key is memory-only, `gcTime: Infinity` |
 | myVehicle | 5 min | on mount + focus | carries privacy status and assignment |
 | route detail | 5 min | — | `qrEnabled` switch; manager changes arrive within 5 min |
 | custom route | default | after upload/discard | not polled |
@@ -70,6 +70,15 @@ Communications queries use `['communications', accountId, path]` directly.
 `PERSIST_PREFIXES` in `app/queryClient.ts` are saved (today: `me`, `vehicle`, `routes`,
 `boarding`, `communications`). `networkMode: 'offlineFirst'` for queries and mutations.
 On logout, `queryClient.clear()`.
+
+**The enrollment key is never persisted.** It is a credential, so `qk.myEnrollmentKey()` uses
+its own `enrollment-key` prefix, which is not in `PERSIST_PREFIXES` (it used to sit under `me`,
+which *is* persisted, so it was written to AsyncStorage until 2026-12-22). It stays in memory for
+the whole signed-in session (`gcTime: Infinity`), so once loaded it can still be shown offline,
+but after an app restart it is unavailable until the app reaches the server again. As a backstop the
+persist filter refuses any key containing `enrollment-key` (this also drops the copy older
+builds saved). Never put the key under a persisted prefix; `app/__tests__/queryClient.test.tsx`
+pins this.
 
 ## QueryClient defaults (`app/queryClient.ts`)
 `retry` skips offline errors and caps at 2; `staleTime` 30 s; `networkMode: 'offlineFirst'`;

@@ -41,8 +41,14 @@ export function useMeQuery() {
 
 // The manager can rotate this key, which silently invalidates the old one, so a
 // driver reading a stale card would be handing out a code that no longer works.
-// Same revalidation as useMeQuery, and note the `me` prefix keeps it out of the
-// persisted cache (see app/queryClient) — a bearer credential stays in memory.
+// Same revalidation as useMeQuery.
+//
+// The key is a credential, so it is never written to the phone: its own
+// `enrollment-key` prefix is not in PERSIST_PREFIXES (see app/queryClient).
+// It is held in memory for the whole session instead (gcTime: Infinity), so a
+// driver who loaded it once can still show it while offline, even after leaving
+// the Profile tab. After an app restart it is not available until the app
+// reaches the server again. Logout clears it with the rest of the cache.
 export function useMyEnrollmentKeyQuery() {
   const { token } = useAuth() as AuthCtx;
   return useQuery({
@@ -51,6 +57,7 @@ export function useMyEnrollmentKeyQuery() {
     enabled: !!token,
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
+    gcTime: Infinity,
   });
 }
 

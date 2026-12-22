@@ -3,7 +3,8 @@ import { Text } from 'react-native';
 import { render } from '@testing-library/react-native';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient, asyncStoragePersister, persistOptions } from '../queryClient';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, dehydrate } from '@tanstack/react-query';
+import { qk } from '../../lib/queryKeys';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
@@ -54,6 +55,39 @@ describe('persistOptions', () => {
   it('persists boarding prefix', () => {
     const { shouldDehydrateQuery } = persistOptions.dehydrateOptions;
     expect(shouldDehydrateQuery({ queryKey: ['boarding', 'roster', 'v1'] })).toBe(true);
+  });
+
+  it('persists the me prefix (driver details stay available offline)', () => {
+    const { shouldDehydrateQuery } = persistOptions.dehydrateOptions;
+    expect(shouldDehydrateQuery({ queryKey: qk.me() })).toBe(true);
+  });
+
+  it('never persists the enrollment key, a credential', () => {
+    const { shouldDehydrateQuery } = persistOptions.dehydrateOptions;
+    expect(shouldDehydrateQuery({ queryKey: qk.myEnrollmentKey() })).toBe(false);
+  });
+
+  it('drops the old me-prefixed enrollment key that earlier builds saved', () => {
+    const { shouldDehydrateQuery } = persistOptions.dehydrateOptions;
+    expect(shouldDehydrateQuery({ queryKey: ['me', 'enrollment-key'] })).toBe(false);
+  });
+
+  it('leaves the enrollment key out of what is written to storage, while me and vehicle go in', () => {
+    // Dehydrate a real cache with the app's own filter: this is exactly what
+    // the AsyncStorage persister serialises.
+    const qc = new QueryClient();
+    qc.setQueryData(qk.me(), { user: { name: 'Driver' } });
+    qc.setQueryData(qk.myVehicle(), { data: { plate: 'NB-1234' } });
+    qc.setQueryData(qk.myEnrollmentKey(), { data: { enrollmentKey: 'TMD-SECR-ET00-KEY0' } });
+
+    const state = dehydrate(qc, persistOptions.dehydrateOptions);
+    const keys = state.queries.map((q) => q.queryKey);
+
+    expect(keys).toContainEqual(qk.me());
+    expect(keys).toContainEqual(qk.myVehicle());
+    expect(keys).not.toContainEqual(qk.myEnrollmentKey());
+    expect(JSON.stringify(state)).not.toContain('TMD-SECR-ET00-KEY0');
+    qc.clear();
   });
 
   it('does not persist an unrelated prefix', () => {

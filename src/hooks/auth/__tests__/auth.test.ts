@@ -32,6 +32,7 @@ jest.mock('../../../context/AuthContext', () => ({
 
 import api from '../../../services/api';
 import { queryClient } from '../../../app/queryClient';
+import { qk } from '../../../lib/queryKeys';
 
 const mockApi = api as jest.Mocked<typeof api>;
 
@@ -209,7 +210,7 @@ describe('useMyEnrollmentKeyQuery', () => {
     const qc = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
     });
-    qc.setQueryData(['me', 'enrollment-key'], { data: { enrollmentKey: 'TMD-OLD0-OLD0-OLD0' } });
+    qc.setQueryData(qk.myEnrollmentKey(), { data: { enrollmentKey: 'TMD-OLD0-OLD0-OLD0' } });
     const wrapper = ({ children }: { children: React.ReactNode }) =>
       React.createElement(QueryClientProvider, { client: qc }, children);
 
@@ -224,6 +225,31 @@ describe('useMyEnrollmentKeyQuery', () => {
       expect((result.current.data as { data: { enrollmentKey: string } }).data.enrollmentKey)
         .toBe('TMD-P44B-X3RF-YGNX')
     );
+  });
+});
+
+describe('useMyEnrollmentKeyQuery memory lifetime', () => {
+  it('keeps the key in memory for the session after the Profile screen unmounts', async () => {
+    // The key is never persisted, so in-memory is the only offline copy; it
+    // must not be garbage-collected a few minutes after leaving Profile.
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    const wrapper = ({ children }: { children: React.ReactNode }) =>
+      React.createElement(QueryClientProvider, { client: qc }, children);
+    (mockApi.getMyEnrollmentKey as jest.Mock).mockResolvedValueOnce({
+      data: { enrollmentKey: 'TMD-QMCZ-9NL2-TJNQ' },
+    });
+
+    const { result, unmount } = renderHook(() => useMyEnrollmentKeyQuery(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    unmount();
+
+    const cached = qc.getQueryCache().find({ queryKey: qk.myEnrollmentKey() });
+    expect(cached?.options.gcTime).toBe(Infinity);
+    expect(qc.getQueryData(qk.myEnrollmentKey())).toEqual({
+      data: { enrollmentKey: 'TMD-QMCZ-9NL2-TJNQ' },
+    });
   });
 });
 
