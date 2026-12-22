@@ -22,6 +22,16 @@ Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASI
 
 ---
 
+## 2026-12-22: Smaller app: pack only the icons and fonts it uses
+- **Branch:** claude/project-thread-vndhsf
+- **Modules touched:** app shell (`App.js`), every screen/component that draws an Ionicons icon — see [OPTIMISATION.md](OPTIMISATION.md) §6
+- **What changed:** all 21 files import `Ionicons` from `@expo/vector-icons/Ionicons` instead of the barrel (#55). `App.js` imports the two Inter weights by path and `useFonts` from `expo-font` (#56).
+- **Why:** the barrel packed all 19 icon fonts and the font package packed all 18 Inter files. `expo export --platform android` went from 14.1 MB to 4.5 MB (37 font files → 3).
+- **Contract impact:** none
+- **Tests:** new `src/__tests__/smallImports.test.js`.
+- **Docs updated:** OPTIMISATION.md §6, TESTING_GUIDE row.
+- **Follow-ups / known issues:** not tried on a device. `__integration__/shift-lifecycle.int.test.tsx` already failed on main before this change.
+
 ## 2026-12-16: Driver picks Pickup or Drop (going to school / coming home)
 - **Branch:** feat/driver-pickup-drop
 - **Modules touched:** Home / custom-route recording ([ROUTE_MANAGEMENT.md](modules/ROUTE_MANAGEMENT.md))
