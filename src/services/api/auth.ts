@@ -31,19 +31,6 @@ export async function getMyEnrollmentKey(token: string) {
   });
 }
 
-export async function register(
-  name: string,
-  email: string,
-  password: string,
-  role: string = 'driver'
-) {
-  return requestJson(`${API_URL}/api/auth/register`, {
-    method: 'POST',
-    headers: JSON_HEADERS,
-    body: JSON.stringify({ name, email, password, role }),
-  });
-}
-
 export async function refreshToken(refreshToken: string) {
   return requestJson(`${API_URL}/api/auth/refresh-token`, {
     method: 'POST',

@@ -95,20 +95,6 @@ export function useLogin() {
   });
 }
 
-export function useRegister() {
-  return useMutation({
-    mutationFn: ({
-      name,
-      email,
-      password,
-    }: {
-      name: string;
-      email: string;
-      password: string;
-    }) => api.register(name, email, password, 'driver'),
-  });
-}
-
 export function useLogout() {
   const { logout } = useAuth() as AuthCtx;
 

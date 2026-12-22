@@ -51,9 +51,9 @@ describe('persistOptions', () => {
     expect(shouldDehydrateQuery({ queryKey: ['routes'] })).toBe(true);
   });
 
-  it('persists trips prefix', () => {
+  it('persists boarding prefix', () => {
     const { shouldDehydrateQuery } = persistOptions.dehydrateOptions;
-    expect(shouldDehydrateQuery({ queryKey: ['trips', 'history', 1] })).toBe(true);
+    expect(shouldDehydrateQuery({ queryKey: ['boarding', 'roster', 'v1'] })).toBe(true);
   });
 
   it('does not persist an unrelated prefix', () => {

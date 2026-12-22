@@ -1,64 +1,58 @@
 # Driver App Unit Test Plan
 
-> Accurate to current code (verified 2026). **(new)** items appear after the restructure
-> creates them. Runner: Jest + `@testing-library/react-native` (jest-expo). Co-locate in
-> `__tests__/`.
+> What each unit is tested for. Runner: Jest + `@testing-library/react-native` (jest-expo).
+> Co-locate in `__tests__/`. The exact file for each row is in
+> [TESTING_GUIDE.md](TESTING_GUIDE.md); this plan is the "what should be covered" view.
+> Updated 2026-12-22 to match the code (earnings, trip history, vehicle registration and the
+> old route management are gone, and so are their rows).
 
 ## Coverage target
 Helpers/lib 100% lines; hooks/services ≥90% branches; components render + key interaction.
-Enforce via Jest `coverageThreshold` (foundation TODO).
+Jest `coverageThreshold` in `package.json` is the enforced floor.
 
 ## Helpers / lib
 | Item | Test focus | Status |
 |---|---|---|
-| formatters.formatCurrency/Date/Time/DateTime | format + invalid inputs | exists ✓ |
-| locationUtils.distance / throttle / isValidCoord | math, throttle window, bad coords | (new) |
-| lib/errors.normalizeError | offline/timeout/http/parse + permission/tracking kinds | (new) |
-| lib/errors.userMessage / isOfflineError | safe copy, no server-text leak | (new) |
-| lib/queryKeys | stable keys | (new) |
+| formatters.formatTime | format + falsy input | exists ✓ |
+| locationUtils.distanceMeters / shouldEmit / usableHeading / isValidCoord | math, throttle window, heading at speed, bad coords | exists ✓ |
+| geo (haversine, breadcrumb distance) | math | exists ✓ |
+| lib/errors.normalizeError / userMessage / isOfflineError | offline/timeout/http/parse + permission/tracking kinds; safe copy | exists ✓ |
+| lib/queryKeys | stable keys | exists ✓ |
 
 ## Services
 | Item | Test focus | Status |
 |---|---|---|
-| api/transport.requestJson | URL/method/headers, timeout, size guard, single read, **preserves server `code`**, online/offline marks | refactor of api.js |
-| api/authHeaders | Bearer header shape | (new) |
-| backendStatus | monitor (interval+AppState), subscribe/unsubscribe, isBackendConnectionError, transition-only notify | exists in code, untested |
-| socket | connectSocket auth, emitLocation guard+payload, startTracking ack Promise, stopTracking, onConnectionStateChange unsubscribe, disconnect cleanup | exists in code, untested |
-| location (service) | permission request branches, watch start/stop, throttle, offline buffer | (new) |
-| notificationService | setupSocketNotificationListeners wiring + cleanup | exists, untested |
+| api surface (`api.test.ts`) | expected fns exported, removed fns stay removed, login payload | exists ✓ |
+| api/transport.requestJson | timeout, size guard, single read, preserves server `code`, online/offline marks | no direct test (todo 040); `code` mapping covered in `errors.test.ts` |
+| backendStatus | subscribe/unsubscribe, three-way state, isBackendConnectionError, transition-only notify | exists ✓ |
+| socket | connect auth, token refresh on refusal, backoff reconnect, emitLocation payload + ack timeout, start/stop acks | exists ✓ |
+| locationDispatch | throttle, buffer cap/replay, NACK re-buffer, headless restore | exists ✓ |
+| backgroundLocation | OS batch → dispatch, foreground-service options, start/stop idempotence | exists ✓ |
+| routeRecorder | points, stops, persistence, resume window | exists ✓ |
 
-> Endpoint fns' fetch wiring is covered by integration (contract); their hooks are unit-tested.
+> Endpoint fns' fetch wiring is also covered by integration (contract); their hooks are unit-tested.
 
 ## Context & hooks
 | Item | Test focus | Status |
 |---|---|---|
-| context/AuthContext | load/save, **driver role-gate on login**, logout clears + queryClient, authenticatedRequest 401→refresh→retry | exists, untested |
-| hooks/auth/* (useLogin/useRegister/useLogout) | calls endpoint, role-gate, success/error | (new) |
-| hooks/bus/* (useMyBusQuery/useRegisterBus/useUpdateBus) | query key, invalidation | (new) |
-| hooks/routes/* (useRoutesQuery/useRoutesManagementQuery/useCreateRoute) | keys, invalidation | (new) |
-| hooks/earnings/* (stats/history/dailyBreakdown/useRequestPayout) | pagination, payout invalidation | (new) |
-| hooks/useTrackingSession | start ack success/failure, stop, cleanup on unmount | (new) |
-| hooks/useLocationBroadcast | permission branches, throttle frequency, min-distance skip, offline buffer+replay, watcher removed on stop | (new) |
+| context/AuthContext | load/save, driver role-gate, logout clears, authenticatedRequest 401→refresh→retry, shared refresh | exists ✓ |
+| hooks/auth (useLogin/useLogout/useMeQuery/useMyEnrollmentKeyQuery) | calls endpoint, role-gate, success/error | exists ✓ |
+| hooks/vehicle (useMyVehicleQuery) | query key, revalidation | exists ✓ |
+| hooks/route (useRouteDetailsQuery) | key, enabled only with a route id | no direct test (covered via DriverDashboard) |
+| hooks/customRoute | progress query, create journey, recorder upload | exists ✓ |
+| hooks/boarding (useBoardingRosterQuery) | key, staleTime | exists ✓ |
+| hooks/useTrackingSession | start ack success/failure, offline → pending, re-announce retry, stop, cleanup | exists ✓ |
+| hooks/useLocationBroadcast | permission branches, throttle, min-distance skip, buffer+replay, watcher removed on stop | exists ✓ |
+| hooks/useBackgroundTracking, useAppUpdateCheck | permission flow; version compare | exists ✓ |
 
 ## UI components
 | Item | Test focus | Status |
 |---|---|---|
-| ui/FormInput | render, error → InlineError | exists ✓ |
-| ui/PrimaryButton | loading/disabled | exists ✓ |
-| ui/ScreenHeader | title + back handler | exists ✓ (verify) |
-| ui/InfoRow | label/value | exists ✓ (verify) |
-| ui/SectionCard | render + title | exists ✓ (verify) |
-| ui/LoadingScreen | renders | exists ✓ |
-| ui/InlineError / ErrorState / OfflineBanner | states, Retry→refetch, offline toggle | (new) |
-| ShiftBusIcon | render | no test yet |
-| OfflineScreen | offline messaging | no test yet |
-| ErrorBoundary | catches throwing child | (new) |
-| features/dashboard/* | TrackingToggle, TrackingStatusCard, AssignedBusCard, LiveStatsBar | (new) |
-| features/earnings/* | EarningsSummary, PayoutRequestForm, EarningsHistoryList, DailyBreakdownChart | (new) |
-| features/route-management/* | RouteForm validation, RouteList | (new) |
-| features/bus-registration/* | BusRegistrationForm validation, RoutePicker | (new) |
-
-## Accuracy notes (corrections from prior version)
-- config exports `API_URL`/`SOCKET_URL` (not `API_BASE_URL`).
-- socket exports `emitLocation`/`startTracking`/`stopTracking` (not `startTrackingSession`).
-- `parseResponse` currently drops server `code` — transport refactor must preserve it (tested).
+| ui/FormInput, PrimaryButton, ScreenHeader, LoadingScreen | render, error, loading/disabled, back handler | exists ✓ |
+| ui/AppText, Card, ListRow, StatusPill, EmptyState, Skeleton, ConfirmSheet | variants, interaction | exists ✓ |
+| ui/InlineError / ErrorState / OfflineBanner / UpdateAvailableBanner | states, Retry, offline toggle | exists ✓ |
+| ShiftVehicleIcon, ErrorBoundary, PermissionDeniedState | render, catches throwing child, Open Settings | exists ✓ |
+| features/dashboard/* | DutyHero, GoButton, VehicleCard, OnBoardCard, CustomRouteCard, JourneyPicker, SetUpJourneyCard, StopNameSheet, BackgroundLocationDisclosure, dutyHeroState, journeys | exists ✓ |
+| features/boarding/useBoardingScan | scan result mapping, offline queue | exists ✓ |
+| features/profile/EnrollmentKeyCard | share message, states | exists ✓ |
+| features/communications/* | broadcast, send hooks, provider events/permission, riders | exists ✓ |

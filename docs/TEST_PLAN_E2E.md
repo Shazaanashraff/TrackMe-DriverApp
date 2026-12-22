@@ -10,10 +10,6 @@
 2. **Non-driver rejected**: passenger creds → role-gate error shown, stays on login.
 3. **Logout** → back to login; cached data cleared.
 
-## Bus registration
-4. Register bus (plate, model, route) → assigned-bus details shown.
-5. Duplicate plate / invalid route → error shown, no bus created.
-
 ## Tracking (core journey)
 6. **Start → broadcast → stop**: start tracking → status shows "tracking" → (seeded backend
    confirms location received) → stop → status "idle".
@@ -23,20 +19,16 @@
    buffer replays, status returns to tracking. (Document network-toggle approach; mark
    manual-verify if not automatable in CI.)
 
-## Route management
-9. Create route → appears in route list.
-
-## Earnings
-10. View earnings stats + history (pagination).
-11. Request payout → pending state; already-pending → blocked with message.
-
-## Trip history
-12. Open trip history → list renders; empty → EmptyState.
+## QR boarding (flows exist: `qr-scan.yaml`, `on-board-roster.yaml`)
+9. Scan a rider pass → boarded; roster count updates.
 
 ## Resilience
-13. Offline cold start → cached bus/earnings + OfflineBanner.
+10. Offline cold start → cached vehicle + OfflineBanner.
+
+> Removed features (vehicle registration, v1 route management, earnings, trip history) had
+> flows planned here; they were dropped with the features.
 
 ## Definition of done
-- Flows 1–12 authored and passing on emulator/device (or `--dry-run` green in CI).
+- Flows 1–10 authored and passing on emulator/device (or `--dry-run` green in CI).
 - Role-gate, the full tracking lifecycle, and permission-denied are covered.
 - At least one failure path per major area.

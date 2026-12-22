@@ -2,12 +2,12 @@
 
 > Perf + reliability targets, weighted toward the driver's reality: a phone on a mount,
 > screen on for hours, GPS streaming, often patchy mobile data. Battery and offline tolerance
-> matter more here than raw fps. Phase 7 TODOs implement these (after the restructure).
+> matter more here than raw fps. Items marked **(done)** are in the code today.
 
 ## Targets
 - GPS broadcast continues reliably for a full shift without draining the battery.
 - No dropped location data across brief network blips (buffer + replay).
-- Lists (trip history) scroll smoothly.
+- Lists (riders, boarding roster) scroll smoothly.
 - Cold start < 3s; tracking starts within ~2s of tapping start.
 
 ## 1. Location batching & battery (the big one — TODO 071)
@@ -18,16 +18,16 @@
 - **Stop the watcher the instant tracking stops** — a leaked watcher is the #1 drain.
 - Use `expo-keep-awake` only while the dashboard is foreground + tracking.
 
-## 2. Background tracking (TODO 072)
-- Decide foreground-only vs background. If background: `expo-location`
+## 2. Background tracking (TODO 072) — (done)
+- Implemented in `services/backgroundLocation.ts` + `hooks/useBackgroundTracking.ts`: `expo-location`
   `startLocationUpdatesAsync` + TaskManager + Android foreground-service notification +
   iOS `UIBackgroundModes: location`. Permission-sensitive + store-compliance notes required.
 
-## 3. Offline GPS buffer (TODO 073)
-- Ring buffer (e.g. 500 fixes) in memory + optional AsyncStorage spill; replay in timestamp
-  order on reconnect; backend dedupes. Show "buffering — N queued".
+## 3. Offline GPS buffer (TODO 073) — (done)
+- `services/locationDispatch.ts`: a buffer of the last `MAX_BUFFER_SIZE` (50) fixes, persisted to
+  AsyncStorage, replayed in order on reconnect. See LOCATION_TRACKING.md.
 
-## 4. Lists (trip history — TODO 070)
+## 4. Lists (TODO 070)
 - `FlatList` with `keyExtractor`, `getItemLayout`, `windowSize`, `removeClippedSubviews`,
   `maxToRenderPerBatch`; memoized rows + stable callbacks; pull-to-refresh → `refetch`.
 
@@ -39,7 +39,7 @@
 ## 6. Bundle & startup
 - Verify **Hermes** (SDK 54 default). Lazy-load heavy screens. Defer
   post-navigation work with `InteractionManager.runAfterInteractions`. Audit fonts/deps on the
-  critical path (UberMove loads at splash — keep it lean).
+  critical path (Inter regular + medium load at splash — keep it lean).
 - **Import icons and fonts one piece at a time.** `import { Ionicons } from '@expo/vector-icons'`
   packs all 19 icon fonts (~4 MB) plus ~1.6 MB of glyph maps; use
   `import Ionicons from '@expo/vector-icons/Ionicons'`. Likewise `@expo-google-fonts/inter` packs
@@ -48,8 +48,7 @@
   two changes took `expo export --platform android` from 14.1 MB to 4.5 MB.)
 
 ## 7. Network
-- Caching per DATA_LAYER.md (bus/routes/trips persisted). Pagination + `keepPreviousData`
-  on history to avoid flicker.
+- Caching per DATA_LAYER.md (vehicle, routes, boarding, communications persisted).
 
 ## Verification
 Completion tests assert the technique is present (adaptive interval, min-distance skip, buffer

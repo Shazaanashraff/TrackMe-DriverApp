@@ -1,6 +1,6 @@
 # PROFILE — Driver App
 
-Driver profile view/edit.
+Driver profile (read-only): details, assigned vehicle, enrollment key, app version, log out.
 
 **Status:** `PLANNED (doc)` — the code is shipped; **this document is not yet written**.
 Do not read its absence as "no such feature". Read the source below, then fill this file in from
@@ -9,7 +9,7 @@ here — that is the change protocol, not optional extra work.
 
 ## Source of truth until this doc exists
 
-`src/screens/DriverProfileScreen.js`
+`src/screens/DriverProfileScreen.js`, `src/features/profile/EnrollmentKeyCard.tsx`
 
 ## Recorded so far
 
@@ -17,6 +17,10 @@ here — that is the change protocol, not optional extra work.
   (`testID="app-version"`), built by `src/helpers/appVersion.ts` from `expo-application`
   (`nativeApplicationVersion`, `nativeBuildVersion` = Android versionCode, the number the
   [update check](APP_UPDATES.md) compares). Falls back to `Version unavailable`.
+
+- **Assignment refresh (2026-12-16):** the screen listens for the server's `driver:assignment`
+  socket event and reloads the vehicle and the enrollment key, so a manager's change shows
+  without signing in again.
 
 ## What this doc must cover
 

@@ -25,11 +25,6 @@ jest.mock('socket.io-client', () => ({
   io: (url: string, opts: unknown) => mockIo(url, opts),
 }));
 
-jest.mock('../src/services/notificationService', () => ({
-  __esModule: true,
-  setupSocketNotificationListeners: jest.fn(() => ({ cleanup: jest.fn() })),
-}));
-
 function fix(lat: number, lng: number, timestamp: number) {
   return { lat, lng, timestamp };
 }

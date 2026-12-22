@@ -9,7 +9,7 @@ here — that is the change protocol, not optional extra work.
 
 ## Source of truth until this doc exists
 
-`src/screens/DriverDashboard.tsx`, `src/features/dashboard/` (incl. `dutyHeroState.ts`, `useSocketConnection`, `CustomRouteCard`, `customRouteMessages`)
+`src/screens/DriverDashboard.tsx`, `src/features/dashboard/` (incl. `dutyHeroState.ts`, `useSocketConnection`, `VehicleCard`, `OnBoardCard`, `CustomRouteCard`, `JourneyPicker`, `SetUpJourneyCard`, `customRouteMessages`)
 
 > **Note for whoever writes this doc:** the duty state machine now has a `pending` status —
 > pressing GO with no connection puts the shift on duty locally (GPS buffering, amber hero, GO
@@ -23,6 +23,10 @@ here — that is the change protocol, not optional extra work.
 > route means neither shows. The route is cached for 5 minutes (and persisted), so a manager's
 > change reaches the driver within that window. Trip Progress was removed the same day: its
 > distance along the stop list was never the shuttle's real route.
+
+> **Assignment refresh (2026-12-16).** Home listens for the server's `driver:assignment` socket
+> event and reloads the vehicle, so a manager's change shows without signing in again. When the
+> vehicle has a shuttle, its name is shown on the vehicle card and in the duty hero.
 
 ## What this doc must cover
 

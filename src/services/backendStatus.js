@@ -197,12 +197,6 @@ export const startNetworkMonitor = () => {
   };
 };
 
-/**
- * Legacy function for backward compatibility
- * @deprecated Use startNetworkMonitor instead
- */
-export const startBackendHealthMonitor = startNetworkMonitor;
-
 // Legacy exports for backward compatibility
 export { markBackendHealthy as markBackendOnline };
 export { markBackendUnhealthy as markBackendOffline };

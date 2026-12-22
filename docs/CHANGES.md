@@ -22,6 +22,20 @@ Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASI
 
 ---
 
+## 2026-12-22 — Stale docs and legacy code cleanup
+- **Branch:** claude/project-thread-2yu7g9
+- **Modules touched:** [PROFILE.md](modules/PROFILE.md), [DASHBOARD.md](modules/DASHBOARD.md), [OFFLINE_STATUS.md](modules/OFFLINE_STATUS.md), [BUS_REGISTRATION.md](modules/BUS_REGISTRATION.md), [LOCATION_TRACKING.md](LOCATION_TRACKING.md) (socket listeners only)
+- **What changed:**
+  - Removed code nothing used: the unmounted `TripHistoryScreen` with `hooks/trips`, `api/trips.ts` and `qk.trips`; `StatChip`; `InfoRow`; the `constants/theme.js` compat shim; `usePlaceName` + `api/places.ts`; `useRegister` + `api.register`; `useUpdateVehicle` + `api.updateVehicle`; `formatCurrency`/`formatDate`/`formatDateTime`; `services/notificationService.js` (it listened for booking, route and payment socket events the backend never sends) and `getNotificationListeners`; the deprecated `startBackendHealthMonitor` alias; `lib/__typecheck_probe.ts`; the empty `features/vehicle-registration/` folder; unused `trips`, `places`, `driver`, `attendance` persist prefixes. Their tests went with them.
+  - Brought the docs in line with the code: CLAUDE.md (folder map, navigation, UI and helpers tables, offline note), README, `.github/copilot-instructions.md` (now a pointer to CLAUDE.md), ARCHITECTURE, DATA_LAYER, ERROR_HANDLING, OPTIMISATION, LOCATION_TRACKING, UX_GUIDELINES, the three test plans, TESTING_GUIDE, QA_UPDATE_TRIGGERS, the guides, STYLEGUIDE, and a "historical" header on SIGNAL_INK_PLAN and RESTRUCTURE_PLAN. Deleted EARNINGS.md, TRIP_HISTORY.md and SELF_CONTAINED_CHECKLIST.md; rewrote PROGRESS.md.
+  - Fixed the Maestro flows, which still looked for the old "Driver Portal" title and "Email" field.
+  - Retired 13 todos whose target code is gone (moved to `todos/retired/`, completion tests deleted) and moved 091 to `complete/`. `scripts/check-docs.mjs` no longer maps removed modules and now maps profile, communications and app-updates code to their docs. `.env.example` lists the APK-updater and EAS project id variables.
+- **Why:** the owner asked for stale documentation and legacy code to be removed or updated to match the code.
+- **Contract impact:** none. No endpoint, payload or emitted socket event changed; the app just stops listening for five events the backend never emits to drivers.
+- **Tests:** removed `TripHistoryScreen`, `trips`, `StatChip`, `usePlaceName` suites and the InfoRow, shim, register, updateVehicle and formatter cases; dropped the `notificationService` mocks from `socket.test.ts` and three integration suites; `queryClient` and `api` surface tests updated. Not run here (no `node_modules`); CI runs them.
+- **Docs updated:** listed above; TESTING_GUIDE rows removed or corrected.
+- **Follow-ups / known issues:** `useMyEnrollmentKeyQuery`'s comment says the `me` prefix keeps the key out of the persisted cache, but `me` is in `PERSIST_PREFIXES`, so the key is persisted; needs a decision. Several open todos are probably already satisfied (see the note in `todos/todo-list.md`).
+
 ## 2026-12-22: Send speed with each location, and fix the shift test
 - **Branch:** claude/project-thread-uthd8v
 - **Modules touched:** GPS broadcast ([LOCATION_TRACKING.md](LOCATION_TRACKING.md))

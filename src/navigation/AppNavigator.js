@@ -19,9 +19,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
-// The Trips tab is hidden until trip logging exists: ending a journey only marks the
-// vehicle offline and saves no trip, so the tab could only ever show "No trips yet".
-// TripHistoryScreen is kept, unmounted, for when the backend records trips.
+// There is no Trips tab: ending a journey only marks the vehicle offline and saves no
+// trip, so a trip list could only ever be empty. The old TripHistoryScreen was removed
+// (2026-12-22); bring a screen back once the backend records a trip per journey.
 
 const TAB_ICONS = {
   Riders: { outline: 'people-outline', filled: 'people' },

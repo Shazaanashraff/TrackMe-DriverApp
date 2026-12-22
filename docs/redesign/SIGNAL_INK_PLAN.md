@@ -4,8 +4,14 @@
 **Direction:** Signal Ink (locked) — user-app ShuttleGo tokens + navy duty hero + bottom tabs.
 **Style authority:** [`STYLEGUIDE.md`](STYLEGUIDE.md) — read it FIRST; it wins every visual conflict.
 **Preview:** `design-previews/driver-app-redesign/index.html` at the umbrella root (phone #2).
-**Status:** PLAN — approved direction, ready for implementation.
+**Status:** DONE (2026-07-17) — historical. Kept for the decisions it records.
 **Date:** 2026-07-17
+
+> **Read this first (2026-12-22).** The app has moved on since this plan. The Earnings and Trips
+> tabs, Bus registration, My routes (route management), `StatChip`, `InfoRow` and the
+> `src/constants/theme.js` compat shim it mentions have all been removed. Today the tabs are
+> Home · Riders · Profile. For current component specs use [`STYLEGUIDE.md`](STYLEGUIDE.md) and
+> the UI table in `CLAUDE.md`.
 
 ---
 

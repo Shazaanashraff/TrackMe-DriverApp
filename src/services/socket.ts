@@ -1,6 +1,5 @@
 import { io, Socket } from 'socket.io-client';
 import { SOCKET_URL } from '../config';
-import * as notificationService from './notificationService';
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected' | 'error';
 
@@ -25,7 +24,6 @@ export interface TrackingAck {
 type ConnectionStateListener = (state: ConnectionState) => void;
 
 let socket: Socket | null = null;
-let notificationListeners: { cleanup?: () => void } | null = null;
 
 // Connection state tracking for cold start handling
 let connectionState: ConnectionState = {
@@ -157,25 +155,11 @@ export const connectSocket = (token: string): Socket => {
       cancelReconnect();
       reconnectDelayMs = RECONNECT_BASE_MS;
       updateConnectionState('connected');
-
-      // Setup notification listeners on connection
-      notificationListeners = notificationService.setupSocketNotificationListeners(
-        socket,
-        (bookingData: unknown) => {
-          if (__DEV__) console.log('New booking:', bookingData);
-        },
-        (routeData: unknown) => {
-          if (__DEV__) console.log('Route update:', routeData);
-        }
-      );
     });
 
     socket.on('disconnect', (reason: string) => {
       if (__DEV__) console.log('Socket disconnected:', reason);
       updateConnectionState('disconnected');
-      if (notificationListeners?.cleanup) {
-        notificationListeners.cleanup();
-      }
     });
 
     socket.on('error', (error: { message?: string }) => {
@@ -208,9 +192,6 @@ export const onConnectionStateChange = (callback: ConnectionStateListener): (() 
 
 export const disconnectSocket = (): void => {
   if (socket) {
-    if (notificationListeners?.cleanup) {
-      notificationListeners.cleanup();
-    }
     socket.disconnect();
     socket = null;
   }
@@ -327,4 +308,3 @@ export const stopTracking = (vehicleId: string): Promise<TrackingAck> => {
   });
 };
 
-export const getNotificationListeners = () => notificationListeners;

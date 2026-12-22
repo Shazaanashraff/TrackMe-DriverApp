@@ -32,4 +32,6 @@ Read with `ROUTINE.md`. Non-negotiable guardrails for any todo run.
 
 ## File map
 - `ROUTINE.md` · `todo-list.md` · `active/NNN-slug.md` · `complete/NNN-slug.md` ·
-  `completion-tests/todo-NNN.{sh,test.js}`.
+  `retired/NNN-slug.md` (target code removed; never pick) · `completion-tests/todo-NNN.sh`.
+- Completion tests of already-complete todos are historical: some check folders that later
+  work removed (e.g. todo-004), so don't re-run them as a health check.

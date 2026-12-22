@@ -6,14 +6,3 @@ describe('qk.myVehicle', () => {
     expect(qk.myVehicle()).toEqual(qk.myVehicle());
   });
 });
-
-describe('qk.trips', () => {
-  it('includes page in the key', () => {
-    expect(qk.trips(1)).toEqual(['trips', 'history', 1]);
-    expect(qk.trips(2)).toEqual(['trips', 'history', 2]);
-  });
-
-  it('produces distinct keys for distinct pages', () => {
-    expect(qk.trips(1)).not.toEqual(qk.trips(2));
-  });
-});

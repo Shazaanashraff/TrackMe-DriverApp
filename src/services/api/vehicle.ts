@@ -7,15 +7,3 @@ export async function getMyVehicle(token: string) {
     headers: authHeaders(token),
   });
 }
-
-export async function updateVehicle(
-  token: string,
-  vehicleId: string,
-  updateData: Record<string, unknown>
-) {
-  return requestJson(`${API_URL}/api/vehicle/${vehicleId}`, {
-    method: 'PUT',
-    headers: authHeaders(token),
-    body: JSON.stringify(updateData),
-  });
-}

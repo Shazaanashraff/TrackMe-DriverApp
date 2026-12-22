@@ -4,7 +4,7 @@
 // by the same real hooks production uses: useLogin, AuthContext, useTrackingSession,
 // useLocationBroadcast, useBackgroundTracking, useSocketConnection, and the shared
 // services/locationDispatch pipeline. Only the wire boundaries are mocked:
-// global.fetch (HTTP), socket.io-client + notificationService (realtime, following
+// global.fetch (HTTP), socket.io-client (realtime, following
 // the same pattern as __integration__/tracking.int.test.tsx), expo-location (the
 // OS GPS watcher — capturing its callback the same way
 // src/hooks/__tests__/useLocationBroadcast.test.ts does), and
@@ -33,11 +33,6 @@ jest.mock('../src/context/NetworkStatusContext', () => ({
     isOffline: false,
     retry: jest.fn(),
   }),
-}));
-
-jest.mock('../src/services/notificationService', () => ({
-  __esModule: true,
-  setupSocketNotificationListeners: jest.fn(() => ({ cleanup: jest.fn() })),
 }));
 
 jest.mock('../src/services/backgroundLocation', () => ({

@@ -1,4 +1,4 @@
-// Contract test for the auth flow: login/register request+response shapes against
+// Contract test for the auth flow: login request+response shapes against
 // the real services/api layer, the driver role-gate (useLogin + AuthContext wired
 // together for real), 401 handling, and the refresh-then-retry / expired-refresh
 // paths in AuthContext.authenticatedRequest. Only `global.fetch` is mocked — every
@@ -75,7 +75,7 @@ afterEach(() => {
   pendingUnmounts = [];
 });
 
-describe('api.login / api.register — request+response contract', () => {
+describe('api.login — request+response contract', () => {
   it('posts identifier+password to /api/auth/login and returns the parsed body', async () => {
     const fetchMock = jest.fn().mockResolvedValueOnce(
       jsonResponse(200, {
@@ -99,23 +99,6 @@ describe('api.login / api.register — request+response contract', () => {
       user: { _id: '1', name: 'A Driver', email: 'a@b.com', role: 'driver' },
       accessToken: 'access-1',
       refreshToken: 'refresh-1',
-    });
-  });
-
-  it('posts name+email+password+role to /api/auth/register', async () => {
-    const fetchMock = jest.fn().mockResolvedValueOnce(jsonResponse(201, { success: true }));
-    global.fetch = fetchMock as unknown as typeof fetch;
-
-    await api.register('Alice', 'alice@b.com', 'Passw0rd!', 'driver');
-
-    const [url, options] = fetchMock.mock.calls[0];
-    expect(url).toMatch(/\/api\/auth\/register$/);
-    expect(options.method).toBe('POST');
-    expect(JSON.parse(options.body)).toEqual({
-      name: 'Alice',
-      email: 'alice@b.com',
-      password: 'Passw0rd!',
-      role: 'driver',
     });
   });
 

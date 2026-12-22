@@ -8,11 +8,11 @@
 ## Harness
 Jest + a fetch mock (control status/body/latency/failure) and a socket mock (control
 ack/disconnect). Endpoint fn + hook tested together; screen-level where the TODO covers a
-screen. Files: `src/__integration__/<domain>.int.test.tsx`.
+screen. Files: `__integration__/<domain>.int.test.tsx` (repo root).
 
 ## Contract checklist (every endpoint)
 1. URL (+query) + method. 2. Headers (Content-Type on JSON; `Authorization: Bearer` on
-protected; absent on public like `getRoutesManagementList`). 3. Payload shape (required
+protected; absent on public like `getLatestAppRelease`). 3. Payload shape (required
 fields, types, no token in body). 4. Payload size (oversized handled). 5. Success → cache/UI;
 loading clears. 6. Empty → `EmptyState`. 7. Errors 400/401/403/404/409/422/500 → `AppError`
 with `code`/`message` (**verify `code` preserved**); UI shows InlineError/ErrorState. 8.
@@ -21,25 +21,23 @@ Offline/timeout → cached + OfflineBanner or ErrorState+Retry; no hang. 9. Malf
 
 ## Flows
 ### Auth
-login (driver role-gate: non-driver rejected client-side), register, refreshToken, logout.
+login (driver role-gate: non-driver rejected client-side), refreshToken, logout.
 Edge: wrong password (401), non-driver login, expired refresh → forced logout + clear cache.
 
-### Bus
-getMyBus, registerBus, updateBus. Edge: duplicate plate, invalid route id, update another
-driver's bus (403), no bus assigned (empty).
+### Vehicle
+getMyVehicle. Edge: no vehicle assigned (404 → empty state). Drivers no longer register or edit
+vehicles (managers do, in WebAdmin).
 
 ### Routes
-getRoutes (protected), getRoutesManagementList (public — no auth header), createRoute. Edge:
-invalid route payload, 404.
+getRouteById (the vehicle's route, for the `qrEnabled` switch). Edge: 404.
 
-### Earnings
-getDriverEarningsStats, getDriverEarningsHistory (pagination), getDriverDailyBreakdown,
-requestDriverPayout. Edge: empty history (EmptyState), already-pending payout (409),
-insufficient earnings, invalid earningId (404), payout invalidates `['earnings']`.
+### Custom routes, boarding
+getCurrentCustomRoute, submitCustomRouteRun, discardCustomRouteRun, createCustomRouteLeg;
+submitBoardingScan, getBoardingRoster (403 when the route's QR switch is off).
 
 ### Tracking (socket contract) — see LOCATION_TRACKING.md
 - `driver:start-tracking` → ack success/failure handling; session state transitions.
-- `driver:location` payload shape `{ busId, routeId, lat, lng }`; invalid coords rejected;
+- `driver:location` payload `{ vehicleId, routeId, lat, lng, heading?, timestamp? }`; invalid coords rejected;
   ack/nack handling.
 - `driver:stop-tracking` emitted; cleanup.
 - Disconnect mid-tracking → buffering; reconnect → replay queued fixes in order.
