@@ -39,7 +39,8 @@ function delay(ms: number): Promise<void> {
 
 const INVALID_QR_MESSAGE = 'This QR code is invalid or expired.';
 const QR_NOT_ENABLED_MESSAGE = "QR attendance isn't enabled for this route yet — contact your manager.";
-const VEHICLE_NOT_FOUND_MESSAGE = 'Something went wrong. Please try again.';
+const NOT_ENROLLED_MESSAGE = "This rider isn't enrolled with your shuttle. They can join with your enrollment key.";
+const VEHICLE_NOT_FOUND_MESSAGE = "This vehicle isn't assigned to you any more. Check Home for your current vehicle.";
 const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.';
 
 function unwrap<T>(response: unknown): T {
@@ -52,7 +53,8 @@ function isDebounced(response: unknown): boolean {
 
 function friendlyMessageFor(error: AppError): string {
   if (error.status === 401) return INVALID_QR_MESSAGE;
-  if (error.status === 403) return QR_NOT_ENABLED_MESSAGE;
+  // The server answers 403 for two different reasons; only one is "QR is off".
+  if (error.status === 403) return /not enrolled/i.test(error.message || '') ? NOT_ENROLLED_MESSAGE : QR_NOT_ENABLED_MESSAGE;
   if (error.status === 404) return VEHICLE_NOT_FOUND_MESSAGE;
   return GENERIC_ERROR_MESSAGE;
 }

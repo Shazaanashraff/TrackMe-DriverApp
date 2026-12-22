@@ -13,6 +13,7 @@ import {
   subscribeToFixes,
   MAX_BUFFER_SIZE,
   MAX_INTERVAL_MS,
+  onShiftRefused,
 } from '../locationDispatch';
 
 const mockEmitLocation = jest.fn();
@@ -53,6 +54,7 @@ describe('throttle', () => {
       expect.any(Function),
       undefined,
       1000,
+      undefined,
       undefined
     );
   });
@@ -67,8 +69,14 @@ describe('throttle', () => {
       expect.any(Function),
       45,
       1000,
-      9.5
+      9.5,
+      undefined
     );
+  });
+
+  it('passes the GPS accuracy through to the socket', () => {
+    dispatchFix({ ...fix(6.9271, 79.8612, 1000), accuracy: 12 });
+    expect(mockEmitLocation.mock.calls[0][8]).toBe(12);
   });
 
   it('drops a fix that is too soon and too close', () => {
@@ -164,6 +172,32 @@ describe('offline buffer', () => {
     dispatchFix(fix(6.9271, 79.8612, 1000));
 
     expect(getBufferedCount()).toBe(1);
+  });
+
+  it('ends the shift instead of buffering when the server refuses it for good', () => {
+    const refused = jest.fn();
+    const unsubscribe = onShiftRefused(refused);
+    mockEmitLocation.mockImplementation(
+      (_v: string, _r: string, _lat: number, _lng: number, cb: (r: unknown) => void) =>
+        cb({ success: false, code: 'ASSIGNMENT_CHANGED', error: 'Your shuttle assignment changed.' })
+    );
+    dispatchFix(fix(6.9271, 79.8612, 1000));
+    dispatchFix(fix(6.9371, 79.8712, 40_000));
+
+    expect(getBufferedCount()).toBe(0);
+    expect(refused).toHaveBeenCalledTimes(1);
+    expect(refused).toHaveBeenCalledWith({ code: 'ASSIGNMENT_CHANGED', message: 'Your shuttle assignment changed.' });
+    unsubscribe();
+    mockEmitLocation.mockReset();
+  });
+
+  it('drops a fix the server calls invalid without buffering it', () => {
+    mockEmitLocation.mockImplementationOnce(
+      (_v: string, _r: string, _lat: number, _lng: number, cb: (r: unknown) => void) =>
+        cb({ success: false, code: 'INVALID_COORDS', error: 'out of range' })
+    );
+    dispatchFix(fix(6.9271, 79.8612, 1000));
+    expect(getBufferedCount()).toBe(0);
   });
 
   it('does not re-buffer a fix the server accepted as stale', () => {

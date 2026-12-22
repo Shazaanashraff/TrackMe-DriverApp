@@ -389,8 +389,11 @@ describe('isRetryable', () => {
 
   it('does not retry an answer the server will repeat', () => {
     expect(isRetryable({ kind: 'http', status: 400 })).toBe(false);
-    expect(isRetryable({ kind: 'http', status: 401 })).toBe(false);
     expect(isRetryable({ kind: 'http', status: 409 })).toBe(false);
+  });
+
+  it('keeps a ride refused only because the session expired (401)', () => {
+    expect(isRetryable({ kind: 'http', status: 401 })).toBe(true);
   });
 
   it('retries when it cannot tell', () => {

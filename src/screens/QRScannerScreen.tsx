@@ -9,6 +9,7 @@ import AppText from '../components/ui/AppText';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import { useBoardingScan } from '../features/boarding/useBoardingScan';
+import ScanFeedbackBanner, { viewfinderColor } from '../features/boarding/ScanFeedbackBanner';
 
 type Props = {
   navigation: { goBack: () => void };
@@ -212,7 +213,7 @@ const QRScannerScreen = ({ navigation, route }: Props) => {
             onBarcodeScanned={status === 'scanning' ? undefined : handleScan}
           />
           <View pointerEvents="none" style={styles.viewfinderWrap}>
-            <View style={styles.viewfinder} />
+            <View style={[styles.viewfinder, { borderColor: viewfinderColor(feedback?.variant) }]} testID="scan-viewfinder" />
           </View>
 
           {pendingCount > 0 ? (
@@ -223,13 +224,7 @@ const QRScannerScreen = ({ navigation, route }: Props) => {
             </View>
           ) : null}
 
-          {feedback ? (
-            <View style={[styles.feedbackBanner, styles[`feedback_${feedback.variant}`]]} testID="scan-feedback">
-              <AppText variant="body" weight="medium" color={theme.color.white}>
-                {feedback.message}
-              </AppText>
-            </View>
-          ) : null}
+          {feedback ? <ScanFeedbackBanner variant={feedback.variant} message={feedback.message} /> : null}
         </View>
       )}
     </SafeAreaView>
@@ -259,28 +254,6 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: theme.color.white,
     opacity: 0.85,
-  },
-  feedbackBanner: {
-    position: 'absolute',
-    left: theme.space[4],
-    right: theme.space[4],
-    bottom: theme.space[6],
-    borderRadius: theme.radius.card,
-    paddingVertical: theme.space[4],
-    paddingHorizontal: theme.space[4],
-    alignItems: 'center',
-  },
-  feedback_success: {
-    backgroundColor: theme.color.success.main,
-  },
-  feedback_neutral: {
-    backgroundColor: theme.color.text.secondary,
-  },
-  feedback_warn: {
-    backgroundColor: theme.color.warning.main,
-  },
-  feedback_error: {
-    backgroundColor: theme.color.danger.main,
   },
   queueBadge: {
     position: 'absolute',

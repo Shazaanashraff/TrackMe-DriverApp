@@ -355,7 +355,7 @@ describe('re-announce retry after a reconnect', () => {
     expect(result.current.error).toBeUndefined();
   });
 
-  it('does not retry a refusal a retry cannot fix', async () => {
+  it('ends the shift, instead of "Reconnecting…" forever, on a refusal a retry cannot fix', async () => {
     mockStartTracking
       .mockResolvedValueOnce({ success: true })
       .mockResolvedValueOnce({ success: false, error: 'Vehicle not found', code: 'VEHICLE_NOT_FOUND' });
@@ -365,8 +365,21 @@ describe('re-announce retry after a reconnect', () => {
     await advance(60_000);
 
     expect(mockStartTracking).toHaveBeenCalledTimes(2);
-    expect(result.current.isReconnecting).toBe(true);
+    expect(result.current.isReconnecting).toBe(false);
+    expect(result.current.status).toBe('error');
+    expect(result.current.error?.kind).toBe('shift-ended');
     expect(result.current.error?.message).toBe('Vehicle not found');
+  });
+
+  it('endByServer ends a live shift with a plain message', async () => {
+    mockStartTracking.mockResolvedValueOnce({ success: true });
+    const { result } = await liveShift();
+
+    act(() => result.current.endByServer());
+
+    expect(result.current.status).toBe('error');
+    expect(result.current.error?.kind).toBe('shift-ended');
+    expect(result.current.error?.message).toMatch(/assignment changed/i);
   });
 
   it('leaves an offline ack to the next reconnect', async () => {

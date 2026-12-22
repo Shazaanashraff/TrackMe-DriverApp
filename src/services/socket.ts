@@ -210,7 +210,8 @@ export const emitLocation = (
   callback?: (response: unknown) => void,
   heading?: number | null,
   timestamp?: number | null,
-  speed?: number | null
+  speed?: number | null,
+  accuracy?: number | null
 ): void => {
   if (socket && socket.connected) {
     // A dropped ack (common on a spotty connection) used to leave the fix
@@ -235,6 +236,9 @@ export const emitLocation = (
     if (typeof heading === 'number' && Number.isFinite(heading)) payload.heading = heading;
     if (typeof speed === 'number' && Number.isFinite(speed) && speed >= 0) payload.speed = speed;
     if (typeof timestamp === 'number' && Number.isFinite(timestamp)) payload.timestamp = timestamp;
+    // Metres. The backend ignores poor fixes when it decides a van has reached a
+    // stop, so a fix 200 m off no longer sends parents a false "arrived".
+    if (typeof accuracy === 'number' && Number.isFinite(accuracy) && accuracy >= 0) payload.accuracy = accuracy;
     socket.emit('driver:location', payload, (response: unknown) => {
       if (settled) return;
       settled = true;

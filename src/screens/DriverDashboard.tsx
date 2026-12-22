@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, StatusBar, View, StyleSheet, Pressable } from 'react-native';
+import { Alert, RefreshControl, ScrollView, StatusBar, View, StyleSheet } from 'react-native';
 // react-native's own SafeAreaView is a no-op on Android; only this one applies insets there.
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -14,10 +14,12 @@ import { discardRecording, peekInterruptedRecording, restoreRecording } from '..
 import { useTrackingSession } from '../hooks/useTrackingSession';
 import { useLocationBroadcast } from '../hooks/useLocationBroadcast';
 import { useBackgroundTracking } from '../hooks/useBackgroundTracking';
-import { getBufferedCount, subscribeToBufferCount } from '../services/locationDispatch';
+import { getBufferedCount, onShiftRefused, subscribeToBufferCount } from '../services/locationDispatch';
 import BackgroundLocationDisclosure from '../features/dashboard/BackgroundLocationDisclosure';
 import { theme } from '../theme';
 import AppText from '../components/ui/AppText';
+import OfflineBanner from '../components/ui/OfflineBanner';
+import PressableScale from '../components/ui/PressableScale';
 import ConfirmSheet from '../components/ui/ConfirmSheet';
 import DutyHero from '../features/dashboard/DutyHero';
 import VehicleCard from '../features/dashboard/VehicleCard';
@@ -44,6 +46,7 @@ type Vehicle = {
   routeId?: string;
   assignedRoute?: string;
   vehicleName?: string;
+  routeName?: string;
   registrationNumber?: string;
   shuttle?: { _id: string; name: string; status: string; assignmentVersion: number } | null;
 };
@@ -168,9 +171,19 @@ const DriverDashboard = ({ navigation }: Props) => {
   // error instance (a fresh AppError object each failed start() call).
   useEffect(() => {
     if (session.status === 'error' && session.error) {
+      if (session.error.kind === 'shift-ended') {
+        Alert.alert('Journey ended', session.error.message);
+        void myVehicleQuery.refetch();
+        return;
+      }
       Alert.alert("Couldn't go on duty", session.error.message);
     }
-  }, [session.status, session.error]);
+  }, [session.status, session.error]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A fix the server refuses for good ends the shift here too (see
+  // locationDispatch SHIFT_ENDING_CODES).
+  const endByServer = session.endByServer;
+  useEffect(() => onShiftRefused(() => endByServer?.()), [endByServer]);
 
   // A failed stop-tracking ack leaves status at 'tracking' rather than
   // flipping to 'idle' (issue #12) — surface it the same way as a failed
@@ -276,14 +289,35 @@ const DriverDashboard = ({ navigation }: Props) => {
 
   const firstName = user?.name?.split(' ')[0];
 
+  // Pull down on Home to re-check the vehicle assignment and route right away,
+  // instead of waiting for the manager's change to arrive over the socket.
+  const [refreshing, setRefreshing] = useState(false);
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([myVehicleQuery.refetch(), routeQuery.refetch?.()]);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" />
       <SafeAreaView style={styles.safeArea}>
+        <OfflineBanner />
         <ScrollView
           style={styles.scroll}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
+          refreshControl={(
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={theme.color.primary[500]}
+              colors={[theme.color.primary[500]]}
+            />
+          )}
         >
           <DutyHero
             firstName={firstName}
@@ -337,7 +371,9 @@ const DriverDashboard = ({ navigation }: Props) => {
           <AppText variant="overline" color={theme.color.text.muted} style={styles.sectionTitle}>
             {vehicle?.shuttle ? `${vehicle.shuttle.name} · YOUR VEHICLE` : 'YOUR VEHICLE'}
           </AppText>
-          <VehicleCard vehicle={vehicle} />
+          <VehicleCard
+            vehicle={vehicle ? { ...vehicle, routeName: vehicle.routeName || routeQuery.data?.routeName } : vehicle}
+          />
 
           {qrBoarding ? (
             <OnBoardCard vehicleId={vehicleId} onPress={() => navigation.navigate('BoardingRoster', { vehicleId })} />
@@ -346,20 +382,21 @@ const DriverDashboard = ({ navigation }: Props) => {
           <AppText variant="overline" color={theme.color.text.muted} style={styles.sectionTitleSpaced}>QUICK ACTIONS</AppText>
 
           {qrBoarding ? (
-            <Pressable
+            <PressableScale
               testID="scan-rider-qr-row"
+              accessibilityRole="button"
               style={({ pressed }) => [styles.quickActionBlock, pressed && styles.quickActionBlockPressed]}
               onPress={() => navigation.navigate('QRScanner', { vehicleId })}
             >
               <View style={styles.quickActionIcon}>
-                <Ionicons name="qr-code" size={20} color={theme.color.primary[600]} />
+                <Ionicons name="scan-outline" size={20} color={theme.color.primary[600]} />
               </View>
               <View style={styles.quickActionText}>
                 <AppText variant="body" weight="medium" color={theme.color.primary[900]}>Scan rider QR</AppText>
                 <AppText variant="label" color={theme.color.text.secondary}>Record boarding or alighting</AppText>
               </View>
               <Ionicons name="chevron-forward" size={18} color={theme.color.primary[300]} />
-            </Pressable>
+            </PressableScale>
           ) : null}
 
           <BroadcastPanel navigation={navigation} />

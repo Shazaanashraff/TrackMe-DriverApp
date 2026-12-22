@@ -4,6 +4,7 @@
 // beneath, and the action became the rider rather than a message to them.
 import React, { useState } from "react";
 import { FlatList, View } from "react-native";
+import FadeInItem from "../../components/ui/FadeInItem";
 import { useCommunication } from "./provider";
 import { useCommunicationQuery } from "./hooks";
 import { RiderRow, styles } from "./components";
@@ -65,15 +66,17 @@ export function RiderDirectory({ navigation }) {
             )}
           />
         }
-        renderItem={({ item }) => (
-          <RiderRow
-            testID={`rider-row-${resourceId(item.riderId)}`}
-            name={item.riderName}
-            subtitle={subtitle(item) || item.riderCode}
-            onPress={() =>
-              navigation.navigate("RiderProfile", { riderId: resourceId(item.riderId) })
-            }
-          />
+        renderItem={({ item, index }) => (
+          <FadeInItem index={index}>
+            <RiderRow
+              testID={`rider-row-${resourceId(item.riderId)}`}
+              name={item.riderName}
+              subtitle={subtitle(item) || item.riderCode}
+              onPress={() =>
+                navigation.navigate("RiderProfile", { riderId: resourceId(item.riderId) })
+              }
+            />
+          </FadeInItem>
         )}
       />
     </>

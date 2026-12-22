@@ -119,6 +119,12 @@ describe('DutyHero', () => {
       );
       expect(getByText('Weak')).toBeTruthy();
     });
+
+    it('shows a dash, not "Weak", before the first GPS fix', () => {
+      const { getByText, queryByText } = render(<DutyHero {...baseProps} status="tracking" lastFix={null} />);
+      expect(getByText('—')).toBeTruthy();
+      expect(queryByText('Weak')).toBeNull();
+    });
   });
 
   describe('pending state (offline GO — Offline & Caching Audit, chunk 1)', () => {
@@ -155,7 +161,7 @@ describe('DutyHero', () => {
         <DutyHero {...baseProps} status="tracking" isReconnecting />
       );
       expect(getByText('Reconnecting…')).toBeTruthy();
-      expect(getByText('Reconnecting...')).toBeTruthy();
+      expect(getByText('Riders see your last position')).toBeTruthy();
     });
   });
 

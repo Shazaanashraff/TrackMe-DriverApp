@@ -306,7 +306,9 @@ export function isRetryable(error: unknown): boolean {
   const e = error as { kind?: string; status?: number } | null;
   if (!e) return true;
   if (e.kind === 'offline' || e.kind === 'timeout') return true;
-  if (e.kind === 'http') return (e.status ?? 500) >= 500 || e.status === 429;
+  // 401 is a session problem, not a verdict on the ride: keep it and send it once
+  // the driver is signed in again, instead of throwing away a recorded ride.
+  if (e.kind === 'http') return (e.status ?? 500) >= 500 || e.status === 429 || e.status === 401;
   return true;
 }
 

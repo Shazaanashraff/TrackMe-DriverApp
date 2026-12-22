@@ -45,7 +45,7 @@ export function deriveDutyHeroState({
     if (isReconnecting) {
       return {
         headline: 'Reconnecting…',
-        subline: 'Reconnecting...',
+        subline: 'Riders see your last position',
         dot: 'warn',
         showAllowLocation: false,
         goDisabled: false,

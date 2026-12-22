@@ -9,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import PressableScale from "../../components/ui/PressableScale";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -106,7 +107,7 @@ export const styles = StyleSheet.create({
 });
 export function Action({ label, onPress, disabled, primary, style, testID }) {
   return (
-    <Pressable
+    <PressableScale
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -128,7 +129,7 @@ export function Action({ label, onPress, disabled, primary, style, testID }) {
       >
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 export function Page({ title, navigation, children, showBack = true }) {
@@ -253,7 +254,8 @@ export function QuickActionGrid({ actions, onSelect, disabled }) {
 // `trailing` sits before the chevron, e.g. the Absences list's status pill.
 export function RiderRow({ name, subtitle, onPress, testID, trailing = null }) {
   return (
-    <Pressable
+    <PressableScale
+      pressedScale={0.985}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={subtitle ? `${name}. ${subtitle}` : name}
@@ -275,7 +277,7 @@ export function RiderRow({ name, subtitle, onPress, testID, trailing = null }) {
       </View>
       {trailing}
       <Ionicons name="chevron-forward" size={18} color={theme.color.text.muted} />
-    </Pressable>
+    </PressableScale>
   );
 }
 

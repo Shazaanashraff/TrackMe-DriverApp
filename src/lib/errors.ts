@@ -5,7 +5,10 @@ export type AppErrorKind =
   | 'parse'
   | 'unknown'
   | 'permission'
-  | 'tracking';
+  | 'tracking'
+  // The server ended the shift (assignment changed, shuttle not ready, vehicle
+  // taken away). Not a failure to go on or off duty.
+  | 'shift-ended';
 
 export class AppError extends Error {
   kind: AppErrorKind;
@@ -107,6 +110,7 @@ const KIND_MESSAGES: Record<AppErrorKind, string> = {
   unknown: 'An unexpected error occurred. Please try again.',
   permission: 'Location permission is required to track your vehicle. Please enable it in Settings.',
   tracking: "Couldn't confirm you're online with the server. Please try again.",
+  'shift-ended': 'Your vehicle assignment changed, so this journey has ended.',
 };
 
 // fromHttp falls back to this when the response body carried no message — it is

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, View, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import PressableScale from './PressableScale';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { theme } from '../../theme';
 import AppText from './AppText';
@@ -52,7 +53,8 @@ const ListRow = ({
   }
 
   return (
-    <Pressable
+    <PressableScale
+      pressedScale={0.985}
       testID={testID}
       onPress={onPress}
       accessibilityRole="button"
@@ -60,7 +62,7 @@ const ListRow = ({
       style={({ pressed }) => [divider && styles.divider, pressed && styles.pressed, style]}
     >
       {content}
-    </Pressable>
+    </PressableScale>
   );
 };
 

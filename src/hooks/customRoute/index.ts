@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { qk } from '../../lib/queryKeys';
 import api from '../../services/api';
+import { useAuthedRequest } from '../useAuthedRequest';
 import {
   ActiveRecording,
   AddStopResult,
@@ -31,9 +32,10 @@ export type CustomRouteProgress = CustomRouteData;
 // only changes when a ride is uploaded or the manager acts, so it is not polled.
 export function useCustomRouteQuery() {
   const { token } = useAuth() as AuthCtx;
+  const call = useAuthedRequest();
   return useQuery({
     queryKey: qk.customRoute(),
-    queryFn: () => api.getCurrentCustomRoute(token!) as Promise<{ data: CustomRouteProgress | null }>,
+    queryFn: () => call(api.getCurrentCustomRoute) as Promise<{ data: CustomRouteProgress | null }>,
     select: (res) => res?.data ?? null,
     enabled: !!token,
     retry: false,
@@ -42,10 +44,10 @@ export function useCustomRouteQuery() {
 
 // Creates the pickup or drop journey for the driver's vehicle, then reloads the progress.
 export function useCreateJourney() {
-  const { token } = useAuth() as AuthCtx;
+  const call = useAuthedRequest();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (direction: Journey) => api.createCustomRouteLeg(token!, direction),
+    mutationFn: (direction: Journey) => call(api.createCustomRouteLeg, direction),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.customRoute() }),
   });
 }
@@ -79,12 +81,9 @@ export interface UseRouteRecorderResult {
 // same GPS pipeline as the live broadcast and never starts a watcher of its own.
 export function useRouteRecorder({ enabled, onDuty, vehicleId, routeId }: RecorderOptions): UseRouteRecorderResult {
   const { token } = useAuth() as AuthCtx;
+  const call = useAuthedRequest();
   const queryClient = useQueryClient();
   const [recording, setRecording] = useState<ActiveRecording | null>(getRecording());
-  const tokenRef = useRef(token);
-  useEffect(() => {
-    tokenRef.current = token;
-  }, [token]);
 
   useEffect(() => subscribeToRecording(setRecording), []);
 
@@ -95,8 +94,10 @@ export function useRouteRecorder({ enabled, onDuty, vehicleId, routeId }: Record
   }, [enabled, onDuty, vehicleId, routeId]);
 
   const submit = useCallback(
-    (payload: CustomRouteRunPayload) => api.submitCustomRouteRun(tokenRef.current!, payload),
-    []
+    // Through the refreshing request: a ride is often 30+ minutes, longer than
+    // an access token lives, and a 401 here used to drop the ride silently.
+    (payload: CustomRouteRunPayload) => call(api.submitCustomRouteRun, payload),
+    [call]
   );
 
   // Rides that could not be sent earlier go out whenever the dashboard is open and signed in.

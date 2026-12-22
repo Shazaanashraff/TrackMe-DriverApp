@@ -10,6 +10,7 @@ import StatusPill from '../components/ui/StatusPill';
 import EmptyState from '../components/ui/EmptyState';
 import Skeleton from '../components/ui/Skeleton';
 import OfflineBanner from '../components/ui/OfflineBanner';
+import FadeInItem from '../components/ui/FadeInItem';
 import { formatTime } from '../helpers/formatters';
 import { useMyVehicleQuery } from '../hooks/vehicle';
 import { useBoardingRosterQuery, RosterRider, RosterStatus } from '../hooks/boarding';
@@ -29,7 +30,8 @@ function unwrap<T>(response: unknown): T {
 const STATUS_META: Record<RosterStatus, { label: string; variant: 'live' | 'neutral' | 'warn' }> = {
   ON: { label: 'On board', variant: 'live' },
   NOT_BOARDED: { label: 'Not boarded', variant: 'neutral' },
-  OFF: { label: 'Alighted', variant: 'warn' },
+  // Getting off is the normal end of a ride, not a problem, so it is grey.
+  OFF: { label: 'Alighted', variant: 'neutral' },
 };
 
 function RiderRow({ rider }: { rider: RosterRider }) {
@@ -123,7 +125,11 @@ const BoardingRosterScreen = ({ navigation, route }: Props) => {
       <FlatList
         data={data?.roster ?? []}
         keyExtractor={(item) => item.studentId}
-        renderItem={({ item }) => <RiderRow rider={item} />}
+        renderItem={({ item, index }) => (
+          <FadeInItem index={index}>
+            <RiderRow rider={item} />
+          </FadeInItem>
+        )}
         ListHeaderComponent={header}
         ListFooterComponent={footer}
         contentContainerStyle={styles.listContent}

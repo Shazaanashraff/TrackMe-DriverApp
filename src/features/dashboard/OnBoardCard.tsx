@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, View, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import PressableScale from '../../components/ui/PressableScale';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { theme } from '../../theme';
 import AppText from '../../components/ui/AppText';
@@ -25,7 +26,7 @@ export default function OnBoardCard({ vehicleId, onPress }: Props) {
       <Card style={styles.card}>
         <View style={styles.row}>
           <View style={styles.iconBadge}>
-            <Ionicons name="people-outline" size={20} color={theme.color.primary[500]} />
+            <Ionicons name="enter-outline" size={20} color={theme.color.primary[500]} />
           </View>
           <View style={styles.textBlock}>
             <AppText variant="body">On board</AppText>
@@ -42,7 +43,7 @@ export default function OnBoardCard({ vehicleId, onPress }: Props) {
   const content = (
     <View style={styles.row}>
       <View style={styles.iconBadge}>
-        <Ionicons name="people" size={20} color={theme.color.primary[500]} />
+        <Ionicons name="enter-outline" size={20} color={theme.color.primary[500]} />
       </View>
       <View style={styles.textBlock}>
         <AppText variant="body">On board</AppText>
@@ -71,7 +72,8 @@ export default function OnBoardCard({ vehicleId, onPress }: Props) {
 
   return (
     <Card style={styles.card} padding={0} testID="on-board-card">
-      <Pressable
+      <PressableScale
+        pressedScale={0.985}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`On board: ${onBoardCount} of ${enrolledCount} enrolled riders`}
@@ -79,7 +81,7 @@ export default function OnBoardCard({ vehicleId, onPress }: Props) {
         testID="on-board-card-pressable"
       >
         {content}
-      </Pressable>
+      </PressableScale>
     </Card>
   );
 }
