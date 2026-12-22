@@ -1,4 +1,4 @@
-import { distanceMeters, isValidCoord, shouldEmit, usableHeading } from '../locationUtils';
+import { distanceMeters, isValidCoord, shouldEmit, usableHeading, usableSpeed } from '../locationUtils';
 
 describe('distanceMeters', () => {
   it('returns ~0 for identical coordinates', () => {
@@ -98,5 +98,25 @@ describe('usableHeading', () => {
 
   it('wraps 360 back to 0', () => {
     expect(usableHeading({ heading: 360, speed: 5 })).toBe(0);
+  });
+});
+
+describe('usableSpeed', () => {
+  it('returns the GPS speed in metres per second', () => {
+    expect(usableSpeed({ speed: 8.3 })).toBe(8.3);
+  });
+
+  it('keeps a real 0 for a stopped vehicle', () => {
+    expect(usableSpeed({ speed: 0 })).toBe(0);
+  });
+
+  it('drops the -1 iOS reports when it has no speed', () => {
+    expect(usableSpeed({ speed: -1 })).toBeNull();
+  });
+
+  it('returns null when speed is missing or not a number', () => {
+    expect(usableSpeed({})).toBeNull();
+    expect(usableSpeed({ speed: null })).toBeNull();
+    expect(usableSpeed({ speed: NaN })).toBeNull();
   });
 });

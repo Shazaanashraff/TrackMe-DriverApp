@@ -10,6 +10,9 @@ export interface LocationFix {
   // Direction of travel in degrees clockwise from north, or null when unknown.
   // Sent with the fix so rider and manager maps can turn the vehicle icon.
   heading?: number | null;
+  // Ground speed in metres per second, or null when the platform has none.
+  // Sent with the fix so the manager's live map shows how fast the vehicle is going.
+  speed?: number | null;
 }
 
 // Below this speed (m/s, about 3.6 km/h) the GPS course is noise: a parked or
@@ -27,6 +30,17 @@ export function usableHeading(coords: { heading?: number | null; speed?: number 
   if (typeof heading !== 'number' || !Number.isFinite(heading) || heading < 0) return null;
   if (typeof speed !== 'number' || !Number.isFinite(speed) || speed < MIN_HEADING_SPEED_MPS) return null;
   return heading % 360;
+}
+
+/**
+ * The GPS speed worth sending (m/s), or null. iOS reports -1 when it has no speed,
+ * and a missing value must stay missing: the manager's map shows "Not reported"
+ * for null, but would show a moving van as stopped if we sent 0.
+ */
+export function usableSpeed(coords: { speed?: number | null }): number | null {
+  const { speed } = coords || {};
+  if (typeof speed !== 'number' || !Number.isFinite(speed) || speed < 0) return null;
+  return speed;
 }
 
 /** Haversine distance in metres between two coordinates. */

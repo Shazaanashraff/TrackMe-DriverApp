@@ -228,7 +228,8 @@ export const emitLocation = (
   lng: number,
   callback?: (response: unknown) => void,
   heading?: number | null,
-  timestamp?: number | null
+  timestamp?: number | null,
+  speed?: number | null
 ): void => {
   if (socket && socket.connected) {
     // A dropped ack (common on a spotty connection) used to leave the fix
@@ -243,13 +244,15 @@ export const emitLocation = (
       callback?.({ success: false, error: 'Ack timeout' });
     }, LOCATION_ACK_TIMEOUT_MS);
 
-    // heading and timestamp are optional in the backend contract; leave them
-    // off rather than send null. The timestamp (epoch ms, when the fix was
+    // heading, speed and timestamp are optional in the backend contract; leave
+    // them off rather than send null (a missing speed is "Not reported" on the
+    // manager's map, not 0 km/h). The timestamp (epoch ms, when the fix was
     // taken) is what lets the backend drop a re-sent older fix instead of
     // broadcasting it as new, which walked riders' vans backwards
     // (REALTIME.md §6).
     const payload: Record<string, unknown> = { vehicleId, routeId, lat, lng };
     if (typeof heading === 'number' && Number.isFinite(heading)) payload.heading = heading;
+    if (typeof speed === 'number' && Number.isFinite(speed) && speed >= 0) payload.speed = speed;
     if (typeof timestamp === 'number' && Number.isFinite(timestamp)) payload.timestamp = timestamp;
     socket.emit('driver:location', payload, (response: unknown) => {
       if (settled) return;

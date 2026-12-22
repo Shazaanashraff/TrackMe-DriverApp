@@ -113,6 +113,19 @@ The dashboard composes: `useMyBusQuery` (which bus) → `useTrackingSession` →
 - Both producers set it: the foreground watcher (`useLocationBroadcast`) and the background
   task (`backgroundLocation.ts`). Buffered fixes keep it, since the fix object is persisted.
 
+## Speed (2026-12-22)
+- Every fix carries `speed` (metres per second) from `usableSpeed(coords)` in
+  `helpers/locationUtils.ts`: the GPS speed when it is a number 0 or above, otherwise null (iOS
+  reports -1 when it has no speed).
+- `emitLocation(..., heading, timestamp, speed)` adds `speed` to the `driver:location` payload
+  only when it is a number 0 or above, so a missing speed stays missing. The backend contract
+  already had the field (`backend/docs/modules/REALTIME.md`), stores it, and the manager's Live
+  tracking page turns it into km/h. Before this, the app never sent it and the page always showed
+  0 km/h.
+- Both producers set it (foreground watcher and background task), and buffered fixes keep it.
+- The 30s keepalive re-sends the last fix with `speed: 0` when it had one: it only fires when the
+  vehicle has stood still for that long, so the old moving speed would be wrong.
+
 ## Fix timestamp (2026-10-19)
 - `emitLocation(..., heading, timestamp)` adds `timestamp` (epoch ms, when the fix was taken) to
   the `driver:location` payload when it is a finite number, and `emitFix` passes
