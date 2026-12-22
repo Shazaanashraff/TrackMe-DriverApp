@@ -36,6 +36,16 @@ Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASI
 - **Docs updated:** listed above; TESTING_GUIDE rows removed or corrected.
 - **Follow-ups / known issues:** `useMyEnrollmentKeyQuery`'s comment says the `me` prefix keeps the key out of the persisted cache, but `me` is in `PERSIST_PREFIXES`, so the key is persisted; needs a decision. Several open todos are probably already satisfied (see the note in `todos/todo-list.md`).
 
+## 2026-12-22: Send speed with each location, and fix the shift test
+- **Branch:** claude/project-thread-uthd8v
+- **Modules touched:** GPS broadcast ([LOCATION_TRACKING.md](LOCATION_TRACKING.md))
+- **What changed:** each location update now carries the GPS speed, so the manager's Live tracking page shows the van's real speed instead of 0 km/h (issue #54). A missing speed is left out rather than sent as 0, and the 30s parked re-send reports speed 0. Separately, the full-shift test's fake connection now keeps every listener for an event, like the real one; it kept only the last, so the Dec 20 reconnect refresh on Home hid the socket service's own listener and the test failed. The app code was right; the test was out of date.
+- **Why:** issue #54; main's CI has failed since 74b6a4d (Dec 20).
+- **Contract impact:** none new; `speed` was already an optional `driver:location` field in `backend/docs/modules/REALTIME.md`.
+- **Tests:** `__integration__/shift-lifecycle.int.test.tsx` (fake socket), `locationUtils`, `socket`, `useLocationBroadcast`, `backgroundLocation`, `locationDispatch`.
+- **Docs updated:** LOCATION_TRACKING.md (Speed), TESTING_GUIDE row.
+- **Follow-ups / known issues:** none.
+
 ## 2026-12-22: Smaller app: pack only the icons and fonts it uses
 - **Branch:** claude/project-thread-vndhsf
 - **Modules touched:** app shell (`App.js`), every screen/component that draws an Ionicons icon — see [OPTIMISATION.md](OPTIMISATION.md) §6

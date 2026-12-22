@@ -74,6 +74,7 @@ describe('handleBackgroundLocations', () => {
       timestamp: 1000,
       accuracy: 8,
       heading: null,
+      speed: null,
     });
   });
 
@@ -81,14 +82,14 @@ describe('handleBackgroundLocations', () => {
     await handleBackgroundLocations([
       { coords: { latitude: 6.9271, longitude: 79.8612, accuracy: 8, heading: 270, speed: 9 }, timestamp: 1000 },
     ]);
-    expect(mockDispatchFix).toHaveBeenCalledWith(expect.objectContaining({ heading: 270 }));
+    expect(mockDispatchFix).toHaveBeenCalledWith(expect.objectContaining({ heading: 270, speed: 9 }));
   });
 
   it('sends no heading while the vehicle is parked', async () => {
     await handleBackgroundLocations([
       { coords: { latitude: 6.9271, longitude: 79.8612, accuracy: 8, heading: 270, speed: 0 }, timestamp: 1000 },
     ]);
-    expect(mockDispatchFix).toHaveBeenCalledWith(expect.objectContaining({ heading: null }));
+    expect(mockDispatchFix).toHaveBeenCalledWith(expect.objectContaining({ heading: null, speed: 0 }));
   });
 
   it('restores persisted state first, since the OS can launch it headless', async () => {

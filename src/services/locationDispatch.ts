@@ -68,7 +68,14 @@ function scheduleKeepalive() {
   keepaliveTimer = setTimeout(() => {
     keepaliveTimer = null;
     if (!target || !lastEmitted) return;
-    dispatchFix({ ...lastEmitted, timestamp: Date.now() });
+    // The GPS went quiet or moved under MIN_DISTANCE_METERS for this long, so the
+    // vehicle is standing still: re-send its position as stopped rather than with
+    // the speed it last had while moving.
+    dispatchFix({
+      ...lastEmitted,
+      timestamp: Date.now(),
+      speed: typeof lastEmitted.speed === 'number' ? 0 : lastEmitted.speed,
+    });
   }, MAX_INTERVAL_MS);
 }
 
@@ -141,7 +148,8 @@ function emitFix(fix: LocationFix) {
       noteAckOutcome(nacked);
     },
     fix.heading,
-    fix.timestamp
+    fix.timestamp,
+    fix.speed
   );
 }
 
