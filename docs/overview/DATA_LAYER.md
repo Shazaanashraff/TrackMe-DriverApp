@@ -1,7 +1,8 @@
 # Driver App — Central Data Layer (TanStack Query)
 
 > How REST data is fetched, cached and kept offline. Goal: no duplicate fetch logic, one cache,
-> predictable states. **Location/socket broadcasting is separate** (see LOCATION_TRACKING.md).
+> predictable states. **Location/socket broadcasting is separate** (see
+> [LOCATION_TRACKING.md](../modules/LOCATION_TRACKING.md)).
 
 ## Three layers (never skip one)
 ```
@@ -10,7 +11,7 @@
 3. Feature hooks hooks/<domain>/index.ts      useMyVehicleQuery(), useRouteDetailsQuery(), …
 ```
 UI calls only layer 3. (Exception: `features/communications/` has its own small transport on
-top of `requestJson` — see [modules/COMMUNICATIONS.md](modules/COMMUNICATIONS.md).)
+top of `requestJson` — see [modules/COMMUNICATIONS.md](../modules/COMMUNICATIONS.md).)
 
 ## 1. Transport (`services/api/transport.ts`)
 - Single `fetch` wrapper; `AbortController` timeout (15 s) → `timeout` AppError.
@@ -52,7 +53,9 @@ Communications queries use `['communications', accountId, path]` directly.
 - `useMyVehicleQuery` (`hooks/vehicle`), `useRouteDetailsQuery` (`hooks/route`).
 - `useCustomRouteQuery`, `useCreateJourney`, `useRouteRecorder` (`hooks/customRoute`).
 - `useBoardingRosterQuery` (`hooks/boarding`); scans go through `features/boarding/useBoardingScan`.
-- Token via `useAuth()`; 401s are handled by `AuthContext.authenticatedRequest` refresh-retry.
+- Hooks call api fns through `useAuthedRequest()` (`hooks/useAuthedRequest.ts`), which goes through
+  `AuthContext.authenticatedRequest`: a 401 refreshes the token once and retries. Never pass the raw
+  `token` from `useAuth()` straight into a long-lived query or upload.
 
 ## Caching policy (as coded)
 | Data | staleTime | Revalidate | Notes |
@@ -86,5 +89,5 @@ pins this.
 
 ## Relationship to location broadcasting
 The GPS broadcast path (`driver:location`) is **not** a Query — it is a socket emit handled by
-`useLocationBroadcast` → `services/locationDispatch` (LOCATION_TRACKING.md). The tracking session
+`useLocationBroadcast` → `services/locationDispatch` ([LOCATION_TRACKING.md](../modules/LOCATION_TRACKING.md)). The tracking session
 state lives in `useTrackingSession`. The dashboard composes both.

@@ -1,4 +1,4 @@
-// Contract test for reading the driver's vehicle (docs/TESTING_GUIDE.md's
+// Contract test for reading the driver's vehicle (docs/testing/TESTING_GUIDE.md's
 // useMyVehicleQuery row). Drivers no longer register or edit vehicles in the app
 // (managers assign them in WebAdmin), so the register and update cases went with
 // those forms. Only `global.fetch` is mocked; services/api/vehicle.ts and

@@ -4,7 +4,7 @@
 // eba9229) — the api surface stability test in
 // src/services/api/__tests__/api.test.ts asserts createRoute/getRoutes/
 // recordCustomRoute etc. are gone — so the "custom-route submission payload
-// shape" case docs/TESTING_GUIDE.md originally promised no longer applies.
+// shape" case docs/testing/TESTING_GUIDE.md originally promised no longer applies.
 // What remains, and what this file covers, is the public/protected access rule
 // on GET /api/routes/:id: a PUBLIC route resolves, while a PRIVATE (manager-only
 // custom) route 404s and the query surfaces that as an error rather than crashing.

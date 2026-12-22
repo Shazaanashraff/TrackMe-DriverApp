@@ -1,14 +1,14 @@
-# ROUTE MANAGEMENT - Driver App
+# ROUTE_MANAGEMENT — Pingo Driver App
 
 Recording the first rides of a custom route. A manager marks the driver's vehicle "custom route";
 the driver's first 5 journeys (GO to End journey) are recording rides, and the manager confirms the
-route the backend builds from them. Backend side: [`backend CUSTOM_ROUTES.md`](../../../backend/docs/modules/CUSTOM_ROUTES.md).
+route the backend builds from them. Backend side: [`backend CUSTOM_ROUTES.md`](https://github.com/Shazaanashraff/TrackMe-backend/blob/main/docs/modules/CUSTOM_ROUTES.md).
 
 **Status:** `SHIPPED` - replaces the v1 recorder removed in 2026-08 (Track Route / Add Stop / Complete buttons).
 v2 has no separate recording mode: the driver just drives their normal journey.
 
 **Consumed by:** the Home screen ([`DASHBOARD.md`](DASHBOARD.md)); fed by the same GPS pipeline as the live
-broadcast ([`../LOCATION_TRACKING.md`](../LOCATION_TRACKING.md)).
+broadcast ([`LOCATION_TRACKING.md`](LOCATION_TRACKING.md)).
 
 ---
 
@@ -22,7 +22,7 @@ merging the rides happens on the server.
 
 A shuttle can run two different journeys a day: the morning **Pickup** (homes to school) and the
 afternoon **Drop** (school to homes). Each is its own custom route with its own rides, line and stops
-(backend [`CUSTOM_ROUTES.md`](../../../backend/docs/modules/CUSTOM_ROUTES.md), "Pickup and drop journeys").
+(backend [`CUSTOM_ROUTES.md`](https://github.com/Shazaanashraff/TrackMe-backend/blob/main/docs/modules/CUSTOM_ROUTES.md), "Pickup and drop journeys").
 
 - **The driver chooses.** When the vehicle has both journeys, or may set the second one up, Home shows a
   *Which journey* picker (Pickup / Drop), preselected by time of day (before noon = Pickup). The choice is
@@ -99,7 +99,7 @@ afternoon **Drop** (school to homes). Each is its own custom route with its own 
 
 ## 7. Tests
 
-See the [`TESTING_GUIDE.md`](../TESTING_GUIDE.md) "Custom Route Recording" section: `routeRecorder.test.ts`,
+See the [`TESTING_GUIDE.md`](../testing/TESTING_GUIDE.md) "Custom Route Recording" section: `routeRecorder.test.ts`,
 `customRoute.test.ts` (hooks), `CustomRouteCard.test.tsx`, `customRouteMessages.test.ts`,
 `DriverDashboard.test.js`, `backgroundLocation.test.ts`, `api.test.ts`.
 

@@ -8,12 +8,13 @@ Read those first.
 ## The short version
 
 - Expo React Native (SDK ~54) app for bus drivers; standalone — shares no code with `user-app`.
-- **Location broadcast is the product.** Read [`docs/LOCATION_TRACKING.md`](../docs/LOCATION_TRACKING.md)
+- **Location broadcast is the product.** Read [`docs/modules/LOCATION_TRACKING.md`](../docs/modules/LOCATION_TRACKING.md)
   before touching GPS, the socket (`src/services/socket.ts`) or duty state.
 - `TaskManager.defineTask` in `src/services/backgroundLocation.ts` stays at module scope and is
   imported from `App.js`.
 - HTTP goes screen → hook (`src/hooks/*`, TanStack Query) → `src/services/api/<domain>.ts` →
   `src/services/api/transport.ts`. Screens never call `fetch` or `api.*` directly.
 - Use the primitives in `src/components/ui/` and tokens from `src/theme/` — no raw hex.
-- No untested code: behaviour changes ship with tests and a `docs/TESTING_GUIDE.md` row.
-- Append to `docs/CHANGES.md` before every push.
+- No untested code: behaviour changes ship with tests and a `docs/testing/TESTING_GUIDE.md` row.
+- Every change updates its docs (module doc, `docs/CHANGES.md`, `docs/testing/TESTING_GUIDE.md`,
+  `docs/processes/`, the `docs/README.md` map) — see `docs/processes/DOCS_RULES.md`.

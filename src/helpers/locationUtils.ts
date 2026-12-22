@@ -64,7 +64,7 @@ export function isValidCoord(lat: number, lng: number): boolean {
 /**
  * Decides whether a new location fix is worth emitting, given the last emitted fix.
  * Skips fixes that arrive too soon (minMs) or haven't moved far enough (minMeters) —
- * the min-distance + min-time battery policy from docs/LOCATION_TRACKING.md.
+ * the min-distance + min-time battery policy from docs/modules/LOCATION_TRACKING.md.
  * Always emits when there is no prior fix.
  *
  * `maxMs` overrides the distance gate once that much time has passed: a shuttle

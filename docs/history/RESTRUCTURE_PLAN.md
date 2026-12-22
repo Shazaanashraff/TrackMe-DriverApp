@@ -1,5 +1,7 @@
 # Driver App Restructure Plan
 
+> **Historical:** the 2026-07 restructure plan (done), kept for the record; it may not match the code. Start from [`../overview/ARCHITECTURE.md`](../overview/ARCHITECTURE.md) instead.
+
 > **Historical (written 2026-07; the restructure is done).** Kept for the decisions it records.
 > The "Current state" below describes the app *before* the restructure: the earnings, trip
 > history, vehicle registration and route management screens it names have since been removed.

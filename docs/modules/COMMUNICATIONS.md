@@ -1,4 +1,101 @@
-# Communications
+# COMMUNICATIONS — Pingo Driver App
+
+**Status:** `SHIPPED` — the Riders tab (riders + today's absences), rider profile, the Home
+quick-broadcast panel and absence strip, in-app popups, and push registration.
+
+---
+
+## 1. Purpose
+
+Lets a driver tell their riders "On my way" or "Delay · 10 min" with two taps, see who is absent
+today, acknowledge absence changes, and look up a rider's pickup and contact number. The hard
+constraint: every broadcast is a **server preset** (the app composes no wording), and nothing is
+ever sent without an explicit tap — saved drafts are retried only by the driver. No rider
+picture or home address appears anywhere. Private rider–driver messaging was removed on
+2026-09-10.
+
+## 2. Key files (one job each)
+
+| File | Responsibility |
+|---|---|
+| `src/features/communications/provider.js` | `CommunicationProvider` (mounted in `App.js` for the signed-in session): listens to `communication:event` + `connect`, coalesces reloads (`RELOAD_COALESCE_MS` 400 ms), `popupFor(event)` popups, notification permission (asked at most once per session), push-token registration. |
+| `src/features/communications/transport.js` | `useCommunicationTransport` — `requestJson` through `authenticatedRequest`, returns `result.data`. |
+| `src/features/communications/hooks.js` | `useCommunicationQuery(path)` (`['communications', accountId, path]`), `useSetCommunicationData`, `useExplicitSend` (AsyncStorage draft, stable request id, explicit submit only). |
+| `src/features/communications/BroadcastPanel.js` | Home panel: preset grid, review sheet, delivery progress, retry failed recipients, absence strip + "Absences · N" pill. |
+| `src/features/communications/RidersScreen.js` | Riders tab: segmented Riders / Absences, only the visible segment mounted, follows `params.openedAt`. |
+| `src/features/communications/RiderDirectory.js` | Rider list with search. |
+| `src/features/communications/screens.js` | `AbsencesScreen` (today's `ABSENT` riders) and `emptyListMessage`. |
+| `src/features/communications/RiderProfileScreen.js` | Pushed rider profile: name, grade, rider code, one contact number. |
+| `src/features/communications/components.js` | `RiderRow`, `Segmented`, `Sheet`, `SendPreview`, `QuickActionGrid`, `CancellationStrip`, `Page`, `Action`. |
+| `src/features/communications/state.js` | Pure helpers: `colomboToday`, `announcementDraft`, `deliverySummary`, `gradeLine`, `toDisplayDate`, `newRequestId`. |
+| Backend | [`TrackMe-backend COMMUNICATIONS.md`](https://github.com/Shazaanashraff/TrackMe-backend/blob/main/docs/modules/COMMUNICATIONS.md) |
+
+## 3. Data flow
+
+```
+BroadcastPanel → useCommunicationQuery('/conversations/presets') → preset grid
+  tap preset → announcementDraft → review sheet → Send → useExplicitSend.submit
+    → POST /api/driver/announcements (stable requestId) → "Sent" → background reload
+socket communication:event / reconnect / foreground / push
+  → CommunicationProvider → one coalesced invalidate of ['communications', accountId] → popupFor(event)
+RidersScreen → RiderDirectory (GET /api/driver/riders) | AbsencesScreen (GET /api/driver/absences?date=<Colombo today>)
+Home strip Okay → POST /api/absences/:id/acknowledge { expectedRevision }
+```
+
+## 4. Contracts (API / socket / storage)
+
+| Kind | Name | Shape / notes |
+|---|---|---|
+| REST | `GET /api/conversations/presets` | `{ presets: [...] }` — the only source of broadcast wording. |
+| REST | `POST /api/driver/announcements`, `GET /api/driver/announcements/:id`, `POST /api/driver/announcements/:id/retry` | Send a preset to an audience; delivery progress; retry failed recipients only. |
+| REST | `GET /api/driver/riders`, `GET /api/driver/riders/:riderId` | Rider list / profile. 404 = no longer enrolled with this driver. |
+| REST | `GET /api/driver/absences?date=YYYY-MM-DD` | Today's absence changes (Colombo date). |
+| REST | `POST /api/absences/:id/acknowledge` | `{ expectedRevision }`; acknowledges one revision. |
+| REST | `POST` / `DELETE /api/notifications/device-token` | Register / retire the Expo push token. |
+| Socket | `communication:event` (in) | One per absence transition or broadcast copy, to `driver:<id>`. |
+| Storage | AsyncStorage `communication-draft:<accountId>:<name>`, `last-announcement:<accountId>`, `communication-push-token` | Saved draft, last broadcast for progress, registered push token (cleared on logout). |
+| Storage | query cache `communications` prefix | Persisted. |
+
+## 5. Not visible in the frontend
+
+- Push needs `EXPO_PUBLIC_EAS_PROJECT_ID`, EAS push credentials and `GOOGLE_SERVICES_FILE`; Expo
+  Go cannot validate remote push — use a development build on a physical device.
+- The backend still keeps rider avatars and `GET /api/driver/riders/:riderId/avatar`; the app
+  does not use them.
+- Grade is shown only for SCHOOL riders.
+
+## 6. Known gotchas / regressions
+
+- `features/communications/` owns its own transport and realtime bridge and imports services
+  directly — a known exception to the layering rules ([ARCHITECTURE.md](../overview/ARCHITECTURE.md)).
+- Asking for notification permission on every foreground once looped Android's permission
+  screen and used up the backend's rate limit; keep the ask-once rule.
+- A 20-rider broadcast must reload once, not 20 times (coalescing).
+
+## 7. Tests covering this module
+
+| Layer | File | What it locks |
+|---|---|---|
+| Unit | `src/features/communications/__tests__/broadcast.test.js` | presets, two-step send, offline retry, request ids, absence strip, Absences pill |
+| Unit | `src/features/communications/__tests__/riders.test.js` | Riders tab, Absences segment, rider profile, no picture/address, readability |
+| Unit | `src/features/communications/__tests__/provider.events.test.js` | coalesced reloads, `popupFor`, popup placement |
+| Unit | `src/features/communications/__tests__/provider.permission.test.js` | permission asked at most once |
+| Unit | `src/features/communications/__tests__/hooks.send.test.js` | "Sent" without waiting for reloads |
+
+Rows: communications rows under "Cross-cutting" and "Home / DutyHero" in
+[`TESTING_GUIDE.md`](../testing/TESTING_GUIDE.md).
+
+## 8. Change protocol
+
+1. Run the tests above green first.
+2. Never compose broadcast wording in the app; never send without an explicit tap.
+3. Add tests for every changed behaviour; re-run `lint`, `typecheck`, `test`.
+4. Update this doc, the `TESTING_GUIDE.md` rows and [`CHANGES.md`](../CHANGES.md). A payload or
+   socket change also updates the backend COMMUNICATIONS doc.
+
+---
+
+## Behaviour detail
 
 Driver Home keeps a Signal Ink quick-broadcast panel above bottom navigation in idle and active-trip states. The presets are whatever `GET /api/conversations/presets` returns, never a local list; today that is two, "On my way" and "Delay · 10 min". A driver mid-route taps rather than browses, so the grid stays short. Each preset opens a review sheet containing exact server wording, Colombo date, audience, and recipient count; Send is the second action. Audience selection exposes selected riders.
 

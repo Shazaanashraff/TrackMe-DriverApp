@@ -1,7 +1,7 @@
 # driver-app — Pingo Driver App
 
 Expo React Native app (SDK ~54) for bus drivers: go on duty, broadcast real-time GPS, scan
-passenger QR passes, record a custom route's first rides, and message riders. Standalone
+passenger QR passes, record a custom route's first rides, and send riders quick updates. Standalone
 project — shares **no code** with `user-app`.
 
 **This file is a router, not a manual.** It gives you the shape of the app and points you at the
@@ -14,12 +14,16 @@ one doc you need. Deep detail lives in [`docs/`](docs/README.md) — do not dupl
 1. Check claude-mem for prior context (`/mem-search <topic>`) before re-reading files.
 2. Open [`docs/README.md`](docs/README.md) — the documentation map.
 3. Doing feature / test / release work? Go straight to the matching guide:
-   - **Adding a feature** → [`docs/guides/ADDING_A_FEATURE.md`](docs/guides/ADDING_A_FEATURE.md)
-   - **Adding a test** → [`docs/guides/ADDING_A_TEST.md`](docs/guides/ADDING_A_TEST.md)
-   - **Cutting a release** → [`docs/guides/RELEASING.md`](docs/guides/RELEASING.md)
+   - **Setting up a clone** → [`docs/processes/SETUP.md`](docs/processes/SETUP.md)
+   - **Adding a feature** → [`docs/processes/ADDING_A_FEATURE.md`](docs/processes/ADDING_A_FEATURE.md)
+   - **Adding a test** → [`docs/testing/ADDING_A_TEST.md`](docs/testing/ADDING_A_TEST.md) ·
+     where tests live and how to run them: [`docs/testing/README.md`](docs/testing/README.md)
+   - **Branches, PRs, merging** → [`docs/processes/BRANCHING_AND_PRS.md`](docs/processes/BRANCHING_AND_PRS.md)
+   - **Cutting a release** → [`docs/processes/RELEASING.md`](docs/processes/RELEASING.md)
    - **Working a GitHub issue** (agent routine/schedule or manual "finish up #N") →
-     [`docs/guides/WORKING_AN_ISSUE.md`](docs/guides/WORKING_AN_ISSUE.md)
-4. Before you push, append an entry to [`docs/CHANGES.md`](docs/CHANGES.md).
+     [`docs/processes/WORKING_AN_ISSUE.md`](docs/processes/WORKING_AN_ISSUE.md)
+4. Before you push, update the docs your change touches (see "Every change updates its docs"
+   below) and append an entry to [`docs/CHANGES.md`](docs/CHANGES.md).
 
 **One-time setup per clone:**
 ```bash
@@ -27,7 +31,7 @@ git config core.hooksPath .githooks
 ```
 
 > **The hero path is location broadcast.** If a change touches GPS, the socket, or duty state, read
-> [`docs/LOCATION_TRACKING.md`](docs/LOCATION_TRACKING.md) first — passengers see a stale or absent
+> [`docs/modules/LOCATION_TRACKING.md`](docs/modules/LOCATION_TRACKING.md) first — passengers see a stale or absent
 > bus when this breaks, and the failure is invisible from inside this app.
 
 ---
@@ -36,20 +40,24 @@ git config core.hooksPath .githooks
 
 | I need to… | Read |
 |---|---|
-| **GPS broadcast, duty state, socket emit** (the hero feature) | [`docs/LOCATION_TRACKING.md`](docs/LOCATION_TRACKING.md) |
+| **GPS broadcast, duty state, socket emit** (the hero feature) | [`docs/modules/LOCATION_TRACKING.md`](docs/modules/LOCATION_TRACKING.md) |
 | Driver sign-in / session / role gate | [`docs/modules/AUTH.md`](docs/modules/AUTH.md) |
 | The Home/duty screen (DutyHero, GoButton, vehicle card) | [`docs/modules/DASHBOARD.md`](docs/modules/DASHBOARD.md) |
 | QR scanning + boarding/alighting + the on-board roster | [`docs/modules/BOARDING.md`](docs/modules/BOARDING.md) |
-| Vehicle registration (removed: managers assign vehicles) | [`docs/modules/BUS_REGISTRATION.md`](docs/modules/BUS_REGISTRATION.md) |
 | Recording + submitting custom routes | [`docs/modules/ROUTE_MANAGEMENT.md`](docs/modules/ROUTE_MANAGEMENT.md) |
-| Riders tab: rider messages, absences, quick broadcasts | [`docs/modules/COMMUNICATIONS.md`](docs/modules/COMMUNICATIONS.md) |
+| Riders tab: riders, absences, quick broadcasts, popups, push | [`docs/modules/COMMUNICATIONS.md`](docs/modules/COMMUNICATIONS.md) |
 | Driver profile | [`docs/modules/PROFILE.md`](docs/modules/PROFILE.md) |
 | Native-APK update check / install banner (direct-APK builds only) | [`docs/modules/APP_UPDATES.md`](docs/modules/APP_UPDATES.md) |
 | Offline / backend-status handling | [`docs/modules/OFFLINE_STATUS.md`](docs/modules/OFFLINE_STATUS.md) |
-| Data fetching / caching | [`docs/DATA_LAYER.md`](docs/DATA_LAYER.md) |
-| Error taxonomy + UI states | [`docs/ERROR_HANDLING.md`](docs/ERROR_HANDLING.md) |
-| Folder structure / layering / TS policy | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
-| The "Signal Ink" reskin | [`docs/redesign/SIGNAL_INK_PLAN.md`](docs/redesign/SIGNAL_INK_PLAN.md) · [`STYLEGUIDE.md`](docs/redesign/STYLEGUIDE.md) |
+| App entry, providers, navigation, error boundary, `config.js` | [`docs/modules/APP_SHELL.md`](docs/modules/APP_SHELL.md) |
+| Data fetching / caching | [`docs/overview/DATA_LAYER.md`](docs/overview/DATA_LAYER.md) |
+| Error taxonomy + UI states | [`docs/overview/ERROR_HANDLING.md`](docs/overview/ERROR_HANDLING.md) |
+| Folder structure / layering / TS policy | [`docs/overview/ARCHITECTURE.md`](docs/overview/ARCHITECTURE.md) |
+| Performance, battery, bundle size · UX rules | [`docs/overview/OPTIMISATION.md`](docs/overview/OPTIMISATION.md) · [`docs/overview/UX_GUIDELINES.md`](docs/overview/UX_GUIDELINES.md) |
+| Design tokens, components, copy (Signal Ink) | [`docs/design/STYLEGUIDE.md`](docs/design/STYLEGUIDE.md) · [`docs/design/DESIGN.md`](docs/design/DESIGN.md) |
+| Tests: locations, commands, CI · traceability | [`docs/testing/README.md`](docs/testing/README.md) · [`docs/testing/TESTING_GUIDE.md`](docs/testing/TESTING_GUIDE.md) |
+| Which doc to update for a change | [`docs/processes/DOCS_RULES.md`](docs/processes/DOCS_RULES.md) |
+| Old plans (restructure, Signal Ink reskin) | [`docs/history/`](docs/README.md#history) |
 
 ---
 
@@ -62,10 +70,10 @@ src/
   features/<domain>/  dashboard (DutyHero, GoButton, VehicleCard, OnBoardCard,
                       CustomRouteCard, JourneyPicker, SetUpJourneyCard, StopNameSheet,
                       BackgroundLocationDisclosure, dutyHeroState.ts, journeys.ts,
-                      useSocketConnection), boarding (useBoardingScan), profile
-                      (EnrollmentKeyCard), communications (Riders tab, rider profile,
-                      private messages, dated absences, quick broadcasts, and the
-                      app-owned realtime bridge)
+                      useSocketConnection), boarding (useBoardingScan,
+                      ScanFeedbackBanner), profile (EnrollmentKeyCard), communications
+                      (Riders tab, rider profile, dated absences, quick broadcasts,
+                      popups, push, and the app-owned realtime bridge)
   components/         ErrorBoundary, PermissionDeniedState, ShiftVehicleIcon (SVG
                       logo mark); components/ui/ = Signal Ink primitives
   context/
@@ -75,7 +83,8 @@ src/
   app/queryClient.ts   TanStack Query client + AsyncStorage persistence
   hooks/<domain>/      auth, boarding, vehicle, route, customRoute (TanStack Query)
   hooks/               useTrackingSession, useLocationBroadcast, useBackgroundTracking,
-                       useAppUpdateCheck
+                       useAppUpdateCheck, useAuthedRequest (401 → refresh → retry),
+                       useReduceMotion
   services/
     api/ + api.js      HTTP calls (api/ split by domain; api.js re-exports api/index)
     socket.ts          Socket.IO — emitLocation, start/stopTracking
@@ -97,7 +106,7 @@ src/
 ```
 App.js
 └── AppNavigator (root native stack)
-    ├── [logged out]   → Login, ForgotPassword (only role `driver` may sign in — enforced in LoginScreen)
+    ├── [logged out]   → Login, ForgotPassword (only role `driver` may sign in — enforced in `useLogin`)
     └── [logged in]    → MainTabs (bottom tabs) + pushed: QRScanner, BoardingRoster, RiderProfile
                            MainTabs:
                            ├── Dashboard      ("Home" tab — DutyHero + VehicleCard + OnBoardCard)
@@ -112,12 +121,12 @@ unreachable. `NetworkStatusProvider` (`src/context/NetworkStatusContext.js`, mou
 offline state is threaded into `AppNavigator`. There is no full-screen offline page.
 There is no Trips or Earnings tab: earnings were removed on 2026-08-07, and the unmounted trip
 history screen was deleted on 2026-12-22 because the backend saves no trip when a journey ends.
-Only `driver` role users may log in (enforced in `LoginScreen`).
+Only `driver` role users may log in (enforced in `useLogin`, `src/hooks/auth`, which `LoginScreen` uses).
 Tab screen names stay `Dashboard`/`DriverProfile` so existing
 `navigation.navigate('…')` call sites keep working; pushed screens (`QRScanner`,
 `BoardingRoster`) are registered on the root stack above the tabs, so navigating to
 them from a tab bubbles up automatically.
-The "Signal Ink" reskin is done; `docs/redesign/SIGNAL_INK_PLAN.md` is its historical plan.
+The "Signal Ink" reskin is done; `docs/history/SIGNAL_INK_PLAN.md` is its historical plan.
 See `docs/modules/COMMUNICATIONS.md` for message, absence, broadcast, push, and recovery contracts.
 
 ---
@@ -125,16 +134,22 @@ See `docs/modules/COMMUNICATIONS.md` for message, absence, broadcast, push, and 
 ## The non-negotiables
 
 - **Location broadcast is the product.** Don't change emit cadence, throttling (`shouldEmit`), or
-  duty state without reading [`docs/LOCATION_TRACKING.md`](docs/LOCATION_TRACKING.md) and adding tests.
+  duty state without reading [`docs/modules/LOCATION_TRACKING.md`](docs/modules/LOCATION_TRACKING.md) and adding tests.
 - **Background tracking's `TaskManager.defineTask` stays at module scope.** It's registered from
   `App.js` because the OS can launch the process headless — moving it into a screen breaks it silently.
 - **No untested code.** Behaviour changes ship with tests + a
-  [`docs/TESTING_GUIDE.md`](docs/TESTING_GUIDE.md) row.
-- **No undocumented module.** Update the [`docs/modules/`](docs/modules/) doc, from
-  [`docs/guides/_MODULE_TEMPLATE.md`](docs/guides/_MODULE_TEMPLATE.md).
+  [`docs/testing/TESTING_GUIDE.md`](docs/testing/TESTING_GUIDE.md) row.
+- **Every change updates its docs** (in the same PR; details in
+  [`docs/processes/DOCS_RULES.md`](docs/processes/DOCS_RULES.md)):
+  1. the module doc of every module it touches — a new module gets a new doc from
+     [`docs/processes/templates/MODULE_TEMPLATE.md`](docs/processes/templates/MODULE_TEMPLATE.md)
+     (and a row in the map above and in `scripts/check-docs.mjs`);
+  2. a [`docs/CHANGES.md`](docs/CHANGES.md) entry, before every push;
+  3. a [`docs/testing/TESTING_GUIDE.md`](docs/testing/TESTING_GUIDE.md) row for new or changed tests;
+  4. the [`docs/processes/`](docs/README.md#processes) doc when a process changes;
+  5. the [`docs/README.md`](docs/README.md) map when a doc is added, moved or removed.
 - **Socket events are a backend contract.** Changing one means updating
-  [`backend/docs/modules/REALTIME.md`](../backend/docs/modules/REALTIME.md) too.
-- **Log the session.** Append to [`docs/CHANGES.md`](docs/CHANGES.md) before every push.
+  [`backend/docs/modules/REALTIME.md`](https://github.com/Shazaanashraff/TrackMe-backend/blob/main/docs/modules/REALTIME.md) too.
 
 ---
 
@@ -156,9 +171,11 @@ See `docs/modules/COMMUNICATIONS.md` for message, absence, broadcast, push, and 
 | `OfflineBanner` / `InlineError` / `ErrorState` | Status/error surfaces recolored to theme tokens |
 | `OfflineActionNote` | Inline note under an action that needs the backend while offline |
 | `UpdateAvailableBanner` | Install banner for direct-APK builds (see `docs/modules/APP_UPDATES.md`) |
+| `PressableScale` | Pressable that shrinks slightly while pressed (micro animation; off under Reduce Motion) |
+| `FadeInItem`   | Fades/slides list rows in, a moment apart (off under Reduce Motion) |
 
 All primitives read colors/type/spacing from `src/theme/` only (no hardcoded hex). See
-`docs/redesign/STYLEGUIDE.md` §6.1 for the full spec each one implements.
+`docs/design/STYLEGUIDE.md` §6.1 for the full spec each one implements.
 
 ---
 
@@ -185,3 +202,5 @@ npm run typecheck
 npm run lint
 npm run test:e2e   # maestro test .maestro   (--dry-run via test:e2e:dry)
 ```
+CI runs `npm test` (Jest) only; lint, typecheck and Maestro are local. See
+[`docs/testing/README.md`](docs/testing/README.md).

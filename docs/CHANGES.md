@@ -18,13 +18,27 @@ when source under `src/` changed. One entry per session/PR is enough.
 - **Follow-ups / known issues:** <or "none">
 ```
 
-Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASING.md`](guides/RELEASING.md).
+Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`processes/RELEASING.md`](processes/RELEASING.md).
 
 ---
 
+## 2026-12-22 — Docs moved into the shared layout; every module doc checked against the code
+- **Branch:** claude/project-thread-2yu7g9
+- **Modules touched:** docs only — all of [modules/](README.md#modules), new [APP_SHELL](modules/APP_SHELL.md)
+- **What changed:**
+  - Docs moved (with `git mv`) into `overview/`, `modules/`, `processes/`, `testing/`, `design/` and `history/`. `LOCATION_TRACKING.md` is now `modules/LOCATION_TRACKING.md`; the root `DESIGN.md` and `redesign/STYLEGUIDE.md` are in `design/`; finished plans are in `history/` with a "Historical:" line. `modules/BUS_REGISTRATION.md` (a removed feature) was deleted; what the driver sees with no vehicle is now in DASHBOARD.
+  - The AUTH, DASHBOARD, BOARDING, PROFILE and OFFLINE_STATUS stubs are written from `src`; COMMUNICATIONS and LOCATION_TRACKING gain the template sections; new APP_SHELL. Corrections: the driver role gate is in `useLogin`, not `LoginScreen`; tokens are in AsyncStorage (no SecureStore); `accuracy` is sent on `driver:location`; private messages are gone from the CLAUDE.md map; `expo-haptics` is not installed.
+  - New `processes/SETUP.md`, `processes/BRANCHING_AND_PRS.md`, `processes/DOCS_RULES.md` (from QA_UPDATE_TRIGGERS) and `testing/README.md`; `docs/README.md` lists every doc; CLAUDE.md has the "Every change updates its docs" rule; root README is short with a Documentation section.
+  - Every link fixed; links into other Track Me repos are full GitHub URLs. `scripts/check-docs.mjs`, `.githooks/pre-push`, `.github/ISSUE_TEMPLATE/task.yml`, copilot instructions and code comments name the new paths; check-docs knows APP_SHELL and the rest of the GPS files.
+- **Why:** one docs layout across the four Track Me repos, and docs that match the code.
+- **Contract impact:** none.
+- **Tests:** none changed (two `__integration__` comments name the new TESTING_GUIDE path). TESTING_GUIDE gains rows for the integration flows, config, ErrorBoundary and harness tests that had none.
+- **Docs updated:** everything under `docs/`, CLAUDE.md, README.md, CHANGELOG.md.
+- **Follow-ups / known issues:** `todos/` still cites the old doc paths (left as it is; `docs/README.md` explains). `store-assets/PLAY_LISTING.md` and `scripts/generate-brand-assets.py`, named in RELEASING, are not in this repo.
+
 ## 2026-12-22 — Driver walk-through: lost rides, stuck shifts, scan feedback and micro animations
 - **Branch:** claude/project-thread-x2nlcr
-- **Modules touched:** [LOCATION_TRACKING](LOCATION_TRACKING.md), [DASHBOARD](modules/DASHBOARD.md), [BOARDING](modules/BOARDING.md), [ROUTE_MANAGEMENT](modules/ROUTE_MANAGEMENT.md), [COMMUNICATIONS](modules/COMMUNICATIONS.md)
+- **Modules touched:** [LOCATION_TRACKING](modules/LOCATION_TRACKING.md), [DASHBOARD](modules/DASHBOARD.md), [BOARDING](modules/BOARDING.md), [ROUTE_MANAGEMENT](modules/ROUTE_MANAGEMENT.md), [COMMUNICATIONS](modules/COMMUNICATIONS.md)
 - **What changed:**
   - Recorded custom-route rides, the on-board roster, route details, the enrollment key and journey set-up now go through `authenticatedRequest` (`useAuthedRequest`), so a 15-minute token expiry no longer drops a ride or hides the On board card and the Scan rider QR row. A ride refused with 401 stays queued.
   - A vehicle the manager took away disappears (404 reads as no vehicle) instead of staying cached with GO pressable.
@@ -39,7 +53,7 @@ Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASI
 
 ## 2026-12-22 — Stop saving the enrollment key to the phone
 - **Branch:** claude/project-thread-2yu7g9
-- **Modules touched:** [PROFILE.md](modules/PROFILE.md), [DATA_LAYER.md](DATA_LAYER.md)
+- **Modules touched:** [PROFILE.md](modules/PROFILE.md), [DATA_LAYER.md](overview/DATA_LAYER.md)
 - **What changed:**
   - The vehicle enrollment key is no longer written to the phone's storage. Its query key moved from `['me', 'enrollment-key']` (under the persisted `me` prefix) to `['enrollment-key', 'mine']`, which is not persisted. Other `me` data still persists as before.
   - The key is kept in memory for the whole signed-in session (`gcTime: Infinity`), so a driver who loaded it once can still show it offline. After an app restart while offline it is unavailable until the app is back online.
@@ -53,7 +67,7 @@ Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASI
 
 ## 2026-12-22 — Stale docs and legacy code cleanup
 - **Branch:** claude/project-thread-2yu7g9
-- **Modules touched:** [PROFILE.md](modules/PROFILE.md), [DASHBOARD.md](modules/DASHBOARD.md), [OFFLINE_STATUS.md](modules/OFFLINE_STATUS.md), [BUS_REGISTRATION.md](modules/BUS_REGISTRATION.md), [LOCATION_TRACKING.md](LOCATION_TRACKING.md) (socket listeners only)
+- **Modules touched:** [PROFILE.md](modules/PROFILE.md), [DASHBOARD.md](modules/DASHBOARD.md), [OFFLINE_STATUS.md](modules/OFFLINE_STATUS.md), BUS_REGISTRATION.md (deleted 2026-12-22), [LOCATION_TRACKING.md](modules/LOCATION_TRACKING.md) (socket listeners only)
 - **What changed:**
   - Removed code nothing used: the unmounted `TripHistoryScreen` with `hooks/trips`, `api/trips.ts` and `qk.trips`; `StatChip`; `InfoRow`; the `constants/theme.js` compat shim; `usePlaceName` + `api/places.ts`; `useRegister` + `api.register`; `useUpdateVehicle` + `api.updateVehicle`; `formatCurrency`/`formatDate`/`formatDateTime`; `services/notificationService.js` (it listened for booking, route and payment socket events the backend never sends) and `getNotificationListeners`; the deprecated `startBackendHealthMonitor` alias; `lib/__typecheck_probe.ts`; the empty `features/vehicle-registration/` folder; unused `trips`, `places`, `driver`, `attendance` persist prefixes. Their tests went with them.
   - Brought the docs in line with the code: CLAUDE.md (folder map, navigation, UI and helpers tables, offline note), README, `.github/copilot-instructions.md` (now a pointer to CLAUDE.md), ARCHITECTURE, DATA_LAYER, ERROR_HANDLING, OPTIMISATION, LOCATION_TRACKING, UX_GUIDELINES, the three test plans, TESTING_GUIDE, QA_UPDATE_TRIGGERS, the guides, STYLEGUIDE, and a "historical" header on SIGNAL_INK_PLAN and RESTRUCTURE_PLAN. Deleted EARNINGS.md, TRIP_HISTORY.md and SELF_CONTAINED_CHECKLIST.md; rewrote PROGRESS.md.
@@ -67,7 +81,7 @@ Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASI
 
 ## 2026-12-22: Send speed with each location, and fix the shift test
 - **Branch:** claude/project-thread-uthd8v
-- **Modules touched:** GPS broadcast ([LOCATION_TRACKING.md](LOCATION_TRACKING.md))
+- **Modules touched:** GPS broadcast ([LOCATION_TRACKING.md](modules/LOCATION_TRACKING.md))
 - **What changed:** each location update now carries the GPS speed, so the manager's Live tracking page shows the van's real speed instead of 0 km/h (issue #54). A missing speed is left out rather than sent as 0, and the 30s parked re-send reports speed 0. Separately, the full-shift test's fake connection now keeps every listener for an event, like the real one; it kept only the last, so the Dec 20 reconnect refresh on Home hid the socket service's own listener and the test failed. The app code was right; the test was out of date.
 - **Why:** issue #54; main's CI has failed since 74b6a4d (Dec 20).
 - **Contract impact:** none new; `speed` was already an optional `driver:location` field in `backend/docs/modules/REALTIME.md`.
@@ -77,7 +91,7 @@ Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASI
 
 ## 2026-12-22: Smaller app: pack only the icons and fonts it uses
 - **Branch:** claude/project-thread-vndhsf
-- **Modules touched:** app shell (`App.js`), every screen/component that draws an Ionicons icon — see [OPTIMISATION.md](OPTIMISATION.md) §6
+- **Modules touched:** app shell (`App.js`), every screen/component that draws an Ionicons icon — see [OPTIMISATION.md](overview/OPTIMISATION.md) §6
 - **What changed:** all 21 files import `Ionicons` from `@expo/vector-icons/Ionicons` instead of the barrel (#55). `App.js` imports the two Inter weights by path and `useFonts` from `expo-font` (#56).
 - **Why:** the barrel packed all 19 icon fonts and the font package packed all 18 Inter files. `expo export --platform android` went from 14.1 MB to 4.5 MB (37 font files → 3).
 - **Contract impact:** none
@@ -166,7 +180,7 @@ Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASI
 
 ## 2026-10-19: Popups that say what happened, "Sent" at once, one reload per burst
 - **Branch:** feature/snappy-messages (stacked on feature/fix-permission-loop)
-- **Modules touched:** [COMMUNICATIONS](modules/COMMUNICATIONS.md) "Popups and reloads", [LOCATION_TRACKING](LOCATION_TRACKING.md)
+- **Modules touched:** [COMMUNICATIONS](modules/COMMUNICATIONS.md) "Popups and reloads", [LOCATION_TRACKING](modules/LOCATION_TRACKING.md)
 - **What changed:**
   - The popup names the change ("Absence reported", "Absence cancelled", ...) with the server's
     text, sits below the status bar, and opens Riders, Absences on a tap. None for the driver's own
@@ -190,7 +204,7 @@ Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASI
 
 ## 2026-10-19: Stop the permission loop, self-heal the socket, readable Riders tab
 - **Branch:** feature/fix-permission-loop
-- **Modules touched:** [COMMUNICATIONS](modules/COMMUNICATIONS.md), [LOCATION_TRACKING](LOCATION_TRACKING.md)
+- **Modules touched:** [COMMUNICATIONS](modules/COMMUNICATIONS.md), [LOCATION_TRACKING](modules/LOCATION_TRACKING.md)
 - **What changed:**
   - `CommunicationProvider` reads the notification permission first and asks at most once per
     session, instead of on launch, every minute and every return to the foreground.
@@ -231,7 +245,7 @@ Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASI
 
 ## 2026-10-18: Refresh the socket token so GO reaches the server after a drop
 - **Branch:** feature/socket-token-refresh
-- **Modules touched:** [LOCATION_TRACKING](LOCATION_TRACKING.md), [AUTH](modules/AUTH.md)
+- **Modules touched:** [LOCATION_TRACKING](modules/LOCATION_TRACKING.md), [AUTH](modules/AUTH.md)
 - **What changed:** a socket reconnect refused with `jwt expired` / `Invalid token` now asks
   `AuthContext` for a fresh token (`setSocketTokenRefresher`) and reconnects. `refreshAccessToken`
   shares one in-flight refresh between callers and no longer signs the driver out when the refresh
@@ -248,7 +262,7 @@ Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASI
 
 ## 2026-10-18 — Send the GPS heading so maps can turn the vehicle icon
 - **Branch:** feature/live-map-markers
-- **Modules touched:** [LOCATION_TRACKING](LOCATION_TRACKING.md)
+- **Modules touched:** [LOCATION_TRACKING](modules/LOCATION_TRACKING.md)
 - **What changed:** each GPS fix now carries `heading` from `usableHeading()` (the GPS course
   while moving at 1 m/s or faster, null otherwise), from both the foreground watcher and the
   background task. `emitLocation` sends it on `driver:location` when it is a number.
@@ -294,7 +308,7 @@ Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASI
 
 ## 2026-10-15 — Play Console setup for Pingo Driver (partial), docs only
 - **Branch:** n/a (Play Console work, no source change)
-- **Modules touched:** none — release checklist only ([`guides/RELEASING.md`](guides/RELEASING.md))
+- **Modules touched:** none — release checklist only ([`guides/RELEASING.md`](processes/RELEASING.md))
 - **What changed:** Created the app in Play Console; saved privacy policy, ads, App access, content rating (shares precise location = yes), target audience 18+, Data safety, Advertising ID, government/financial/health declarations and the store listing text/graphics as drafts. Nothing submitted for review.
 - **Why:** First store submission.
 - **Contract impact:** none
@@ -542,7 +556,7 @@ Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASI
 
 ## 2026-08-30 — Fix main CI: two `__integration__` suites missing `NetworkStatusContext`
 - **Branch:** issue/51-fix-network-status-context-integration-tests
-- **Modules touched:** [docs/modules/BUS_REGISTRATION.md](modules/BUS_REGISTRATION.md),
+- **Modules touched:** docs/modules/BUS_REGISTRATION.md (deleted 2026-12-22),
   [docs/modules/BOARDING.md](modules/BOARDING.md)
 - **What changed:**
   - `__integration__/bus-registration-dashboard.int.test.tsx` now mocks `NetworkStatusContext`
@@ -572,7 +586,7 @@ Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASI
 
 ## 2026-08-27 — Offline go-on-duty: pressing GO with no connection (Offline & Caching Audit, chunk 1)
 - **Branch:** feature/audit-remediation-offline-shift-start
-- **Modules touched:** [docs/LOCATION_TRACKING.md](LOCATION_TRACKING.md) (§"Offline go-on-duty"),
+- **Modules touched:** [docs/LOCATION_TRACKING.md](modules/LOCATION_TRACKING.md) (§"Offline go-on-duty"),
   [docs/modules/DASHBOARD.md](modules/DASHBOARD.md) (note added to the stub)
 - **What changed:**
   - `useTrackingSession` has a new `'pending'` status. When `startTracking()` rejects because the

@@ -9,7 +9,7 @@
 Tells a driver when a newer **native build** (APK) of the app exists and lets them download and
 install it in two taps. Distinct from Expo's JS-bundle OTA: this replaces the binary itself (a new
 `versionCode`). Android + direct-APK distribution only. Mirrors `user-app`'s
-[`APP_UPDATES.md`](../../../user-app/docs/modules/APP_UPDATES.md); the two implementations are
+[`APP_UPDATES.md`](https://github.com/Shazaanashraff/TrackMe-UserApp/blob/main/docs/modules/APP_UPDATES.md); the two implementations are
 deliberately parallel (no shared code between apps).
 
 Android still shows its own "Install this app?" confirmation after the download — that one tap
@@ -91,5 +91,5 @@ Play also auto-updates testers' installs on its own; the banner is the nudge.
 ## 8. Change protocol
 
 Any change to version compare, download/install sequence, the API contract, or the `apk` profile
-env updates this doc, the [`TESTING_GUIDE.md`](../TESTING_GUIDE.md) rows, and
-[`guides/RELEASING.md`](../guides/RELEASING.md).
+env updates this doc, the [`TESTING_GUIDE.md`](../testing/TESTING_GUIDE.md) rows, and
+[`guides/RELEASING.md`](../processes/RELEASING.md).

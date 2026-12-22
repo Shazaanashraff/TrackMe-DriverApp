@@ -1,9 +1,11 @@
-# <MODULE NAME> — TrackMe Passenger App
+# <MODULE NAME> — Pingo Driver App
 
-> **Copy this file to `docs/modules/<NAME>.md` when documenting a module.**
+> **Copy this file to `docs/modules/<NAME>.md` when documenting a module**, then add it to the
+> `docs/README.md` map, the `CLAUDE.md` "Where to look" table and the `MODULES` map in
+> `scripts/check-docs.mjs`.
 > Delete this quote block and every `<…>` placeholder. Keep the section order —
 > `CLAUDE.md` and `docs/README.md` assume it. Match the house style of
-> [`modules/AUTH.md`](../modules/AUTH.md): terse, senior-engineer, per-file "one job" tables.
+> [`modules/AUTH.md`](../../modules/AUTH.md): terse, senior-engineer, per-file "one job" tables.
 
 **Status:** `<PLANNED | IN-PROGRESS | SHIPPED | SHIPPED-REGRESSION | DEPRECATED>` — <one line; if not SHIPPED, say what's missing/broken and link the tracking todo or audit>
 
@@ -42,7 +44,7 @@ query keys (`qk.*`) and cache invalidations.>
 | Storage | `<key>` | <SecureStore / AsyncStorage / server> |
 
 > If a contract changes, this table and the backend doc must both change — see
-> [`QA_UPDATE_TRIGGERS.md`](../QA_UPDATE_TRIGGERS.md).
+> [`DOCS_RULES.md`](../DOCS_RULES.md).
 
 ## 5. Not visible in the frontend
 
@@ -62,8 +64,8 @@ data-model quirks. Delete the section only if there is genuinely nothing.>
 | Integration | `__integration__/…` | <…> |
 | E2E | `.maestro/…` | <Maestro flow> |
 
-See [`ADDING_A_TEST.md`](ADDING_A_TEST.md) for how to add one, and the
-[`TESTING_GUIDE.md`](../TESTING_GUIDE.md) traceability row that must exist.
+See [`ADDING_A_TEST.md`](../../testing/ADDING_A_TEST.md) for how to add one, and the
+[`TESTING_GUIDE.md`](../../testing/TESTING_GUIDE.md) traceability row that must exist.
 
 ## 8. Change protocol
 
@@ -72,5 +74,5 @@ Any change to this module must:
 2. Implement **screen → hook → api fn → transport** (never add a second fetch wrapper).
 3. Add/adjust tests for every changed behaviour (a change with no test is not done).
 4. Re-run green (`lint`, `typecheck`, `test`; affected Maestro flow or `--dry-run`).
-5. Update **this doc** + the [`TESTING_GUIDE.md`](../TESTING_GUIDE.md) row, and append a
-   [`CHANGES.md`](../CHANGES.md) entry before pushing.
+5. Update **this doc** + the [`TESTING_GUIDE.md`](../../testing/TESTING_GUIDE.md) row, and append a
+   [`CHANGES.md`](../../CHANGES.md) entry before pushing.

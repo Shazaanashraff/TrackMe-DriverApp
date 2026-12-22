@@ -3,7 +3,7 @@
 > **Tooling correction:** Expo RN app — the old plan named Playwright, which can't drive
 > native location/socket. E2E uses **Maestro** against the real native build. Flows in
 > `.maestro/`; add stable `testID`s as needed; `test:e2e` runs `maestro test .maestro/`,
-> `--dry-run` is the CI parse gate. Point at a seeded test backend; document per flow.
+> `test:e2e:dry` (`--dry-run`) parses the flows without a device. CI does not run Maestro. Point at a seeded test backend; document per flow.
 
 ## Auth
 1. **Driver login → dashboard** (valid driver creds).
@@ -29,6 +29,6 @@
 > flows planned here; they were dropped with the features.
 
 ## Definition of done
-- Flows 1–10 authored and passing on emulator/device (or `--dry-run` green in CI).
+- Flows 1–10 authored and passing on emulator/device (or `npm run test:e2e:dry` green locally).
 - Role-gate, the full tracking lifecycle, and permission-denied are covered.
 - At least one failure path per major area.
