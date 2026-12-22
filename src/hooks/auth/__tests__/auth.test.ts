@@ -1,13 +1,12 @@
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
-import { useLogin, useRegister, useLogout, useMeQuery, useMyEnrollmentKeyQuery } from '../index';
+import { useLogin, useLogout, useMeQuery, useMyEnrollmentKeyQuery } from '../index';
 
 jest.mock('../../../services/api', () => ({
   __esModule: true,
   default: {
     login: jest.fn(),
-    register: jest.fn(),
     logout: jest.fn(),
     getMe: jest.fn(),
     getMyEnrollmentKey: jest.fn(),
@@ -123,20 +122,6 @@ describe('useLogin', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect((result.current.error as Error).message).toBe('Bad credentials');
-  });
-});
-
-describe('useRegister', () => {
-  it('calls api.register with the driver role', async () => {
-    (mockApi.register as jest.Mock).mockResolvedValueOnce({ message: 'registered' });
-
-    const { result } = renderHook(() => useRegister(), { wrapper: makeWrapper() });
-    act(() => {
-      result.current.mutate({ name: 'Alice', email: 'a@b.com', password: 'pass' });
-    });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(mockApi.register).toHaveBeenCalledWith('Alice', 'a@b.com', 'pass', 'driver');
   });
 });
 

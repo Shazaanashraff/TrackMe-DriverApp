@@ -49,20 +49,21 @@ const MODULES = [
     /^src\/features\/boarding\//, /^src\/hooks\/boarding\//,
     /QRScannerScreen/, /BoardingRosterScreen/,
   ]},
-  { doc: 'docs/modules/BUS_REGISTRATION.md', label: 'bus-registration', match: [
-    /^src\/features\/bus-registration\//, /^src\/hooks\/bus\//, /BusRegistrationScreen/,
-  ]},
   { doc: 'docs/modules/ROUTE_MANAGEMENT.md', label: 'route-management', match: [
     /^src\/hooks\/customRoute\//, /routeRecorder/, /CustomRouteCard/, /customRouteMessages/,
     /^src\/services\/api\/customRoutes\./,
   ]},
-  { doc: 'docs/modules/EARNINGS.md', label: 'earnings', match: [
-    /^src\/features\/earnings\//, /^src\/hooks\/earnings\//, /DriverEarningsScreen/,
+  { doc: 'docs/modules/PROFILE.md', label: 'profile', match: [
+    /DriverProfileScreen/, /^src\/features\/profile\//,
   ]},
-  { doc: 'docs/modules/TRIP_HISTORY.md', label: 'trip-history', match: [/TripHistoryScreen/]},
-  { doc: 'docs/modules/PROFILE.md', label: 'profile', match: [/DriverProfileScreen/]},
+  { doc: 'docs/modules/COMMUNICATIONS.md', label: 'communications', match: [
+    /^src\/features\/communications\//,
+  ]},
+  { doc: 'docs/modules/APP_UPDATES.md', label: 'app-updates', match: [
+    /useAppUpdateCheck/, /UpdateAvailableBanner/, /^src\/services\/api\/appReleases\./,
+  ]},
   { doc: 'docs/modules/OFFLINE_STATUS.md', label: 'offline-status', match: [
-    /^src\/services\/backendStatus/, /OfflineScreen/, /^src\/lib\/errors\./,
+    /^src\/services\/backendStatus/, /NetworkStatusContext/, /OfflineBanner/, /^src\/lib\/errors\./,
   ]},
 ];
 

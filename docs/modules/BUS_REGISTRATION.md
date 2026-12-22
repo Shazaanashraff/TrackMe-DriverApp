@@ -13,4 +13,6 @@ What the driver sees instead:
 - The duty hero's status line reads "No vehicle assigned yet" (`dutyHeroState.ts`).
 
 Removed with it: the `VehicleRegistration` route, `useRegisterVehicle`, `api.registerVehicle`,
-and their unit, integration and journey tests. `useMyVehicleQuery` and `useUpdateVehicle` stay.
+and their unit, integration and journey tests. `useMyVehicleQuery` stays. `useUpdateVehicle` and
+`api.updateVehicle` stayed until 2026-12-22, when they were removed too: nothing in the app
+called them, since drivers cannot edit a vehicle either.

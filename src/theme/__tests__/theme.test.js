@@ -1,5 +1,4 @@
 import { theme, textStyle, fontFamily, palette, space, radius, fontSize } from '../index';
-import { COLORS, FONTS, SPACING, BORDER_RADIUS, SHADOWS } from '../../constants/theme';
 
 describe('theme tokens', () => {
   it('exposes the signal ramp', () => {
@@ -68,40 +67,5 @@ describe('textStyle', () => {
   it('falls back to the body role for an unknown role', () => {
     const style = textStyle('mystery');
     expect(style.fontSize).toBe(fontSize.body);
-  });
-});
-
-describe('constants/theme.js compat shim', () => {
-  it('maps COLORS onto the new token values', () => {
-    expect(COLORS.primary).toBe(theme.color.primary[500]);
-    expect(COLORS.secondary).toBe(theme.color.ink.base);
-    expect(COLORS.background).toBe(theme.color.surface.page);
-    expect(COLORS.textSecondary).toBe(theme.color.text.secondary);
-    expect(COLORS.border).toBe(theme.color.border.hairline);
-    expect(COLORS.accent).toBe(theme.color.primary[300]);
-    expect(COLORS.error).toBe(theme.color.danger.main);
-    expect(COLORS.success).toBe(theme.color.success.main);
-    expect(COLORS.warning).toBe(theme.color.warning.main);
-  });
-
-  it('maps old "bold" to Inter medium (there is no bold weight)', () => {
-    expect(FONTS.bold).toBe('Inter_500Medium');
-    expect(FONTS.medium).toBe('Inter_400Regular');
-  });
-
-  it('maps SPACING onto the 4pt scale', () => {
-    expect(SPACING).toEqual({ xs: 4, sm: 8, md: 16, lg: 24, xl: 32 });
-  });
-
-  it('maps BORDER_RADIUS onto the new radius tokens', () => {
-    expect(BORDER_RADIUS.sm).toBe(theme.radius.control);
-    expect(BORDER_RADIUS.md).toBe(theme.radius.card);
-    expect(BORDER_RADIUS.lg).toBe(theme.radius.sheet);
-    expect(BORDER_RADIUS.full).toBe(theme.radius.pill);
-  });
-
-  it('maps SHADOWS onto elevation tokens', () => {
-    expect(SHADOWS.sm).toBe(theme.elevation.card);
-    expect(SHADOWS.md).toBe(theme.elevation.sheet);
   });
 });

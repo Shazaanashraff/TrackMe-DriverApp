@@ -4,7 +4,6 @@ import { render, fireEvent } from '@testing-library/react-native';
 import { theme } from '../../../theme';
 import FormInput from '../FormInput';
 import PrimaryButton from '../PrimaryButton';
-import InfoRow from '../InfoRow';
 import LoadingScreen from '../LoadingScreen';
 import ScreenHeader from '../ScreenHeader';
 
@@ -97,16 +96,6 @@ describe('PrimaryButton', () => {
       <PrimaryButton title="Action" onPress={() => {}} variant={variant} />
     );
     expect(getByText('Action')).toBeTruthy();
-  });
-});
-
-describe('InfoRow', () => {
-  it('renders label and value', () => {
-    const { getByText } = render(
-      <InfoRow label="Full Name" value="Mohammed" />
-    );
-    expect(getByText('Full Name')).toBeTruthy();
-    expect(getByText('Mohammed')).toBeTruthy();
   });
 });
 

@@ -1,8 +1,8 @@
 appId: ${MAESTRO_APP_ID}
 ---
 - launchApp
-- assertVisible: "Driver Portal"
-- tapOn: "Email"
+- assertVisible: "Pingo"
+- tapOn: "Driver ID"  # the field takes a driver ID or an email
 - inputText: ${DRIVER_TEST_EMAIL}
 - tapOn: "Password"
 - inputText: ${DRIVER_TEST_PASSWORD}

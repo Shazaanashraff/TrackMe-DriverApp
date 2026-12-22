@@ -22,11 +22,11 @@ maestro --version
 ### Set the App ID
 
 `MAESTRO_APP_ID` is the bundle identifier for your build:
-- **iOS Simulator:** check `app.json` → `expo.ios.bundleIdentifier`
-- **Android Emulator:** check `app.json` → `expo.android.package`
+- **Android:** `com.pingo.driverapp` (`app.json` → `expo.android.package`)
+- **iOS:** no `bundleIdentifier` is set in `app.json` yet
+- Expo Go dev builds use `host.exp.exponent`
 
-Neither is set yet in `app.json` (Expo Go dev builds use `host.exp.exponent`); set one before
-building a standalone dev client, then export it:
+Export it:
 
 ```bash
 export MAESTRO_APP_ID=<your bundle id>
@@ -46,7 +46,12 @@ npm run test:e2e:dry
 
 | File | Description |
 |------|-------------|
-| `smoke.yaml` | Launches the app and asserts the Login screen's "Driver Portal" text is visible |
+| `smoke.yaml` | Launches the app and asserts the Login screen's "Pingo" title is visible |
+| `qr-scan.yaml` | Signs in and opens the QR scanner from Home ("Scan rider QR") |
+| `on-board-roster.yaml` | Signs in, taps the Home "On board" card and asserts the "On board today" roster page |
+
+`qr-scan` and `on-board-roster` need `DRIVER_TEST_EMAIL` (a driver ID or email) and
+`DRIVER_TEST_PASSWORD` for a driver whose route has QR boarding switched on.
 
 ## Adding new flows
 

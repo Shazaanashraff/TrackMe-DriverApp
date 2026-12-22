@@ -3,14 +3,10 @@ import api from '../index';
 describe('api surface stability', () => {
   const expectedMethods = [
     'login',
-    'register',
     'refreshToken',
     'logout',
     'getMyVehicle',
-    'updateVehicle',
     'getRouteById',
-    'getDriverTrips',
-    'getDriverTripDetails',
     'getCurrentCustomRoute',
     'submitCustomRouteRun',
     'discardCustomRouteRun',
@@ -32,6 +28,10 @@ describe('api surface stability', () => {
     'recordCustomRoute',
     'reportJourney',
     'recordRouteUpdate',
+    'register',
+    'updateVehicle',
+    'getDriverTrips',
+    'getDriverTripDetails',
   ])('no longer exports %s', (method) => {
     expect((api as Record<string, unknown>)[method]).toBeUndefined();
   });

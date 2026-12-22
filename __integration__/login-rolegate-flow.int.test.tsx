@@ -3,7 +3,7 @@
 // real LoginScreen UI (not by calling useLogin directly). Real modules wired
 // together: LoginScreen, useLogin, AuthContext, DriverDashboard, hooks/vehicle,
 // hooks/boarding. Only the wire boundaries are mocked: global.fetch (HTTP),
-// socket.io-client + services/notificationService (realtime — not exercised here,
+// socket.io-client (realtime — not exercised here,
 // stubbed so DriverDashboard's socket-connection hook doesn't hit a real socket),
 // expo-location (GPS permission — not exercised here either) and
 // services/backgroundLocation (OS background task, covered by its own contract
@@ -30,11 +30,6 @@ jest.mock('../src/context/NetworkStatusContext', () => ({
     isOffline: false,
     retry: jest.fn(),
   }),
-}));
-
-jest.mock('../src/services/notificationService', () => ({
-  __esModule: true,
-  setupSocketNotificationListeners: jest.fn(() => ({ cleanup: jest.fn() })),
 }));
 
 jest.mock('../src/services/backgroundLocation', () => ({

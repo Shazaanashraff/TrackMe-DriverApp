@@ -1,27 +1,27 @@
 # Driver App Testing Guide (Traceability)
 
-> Maps each unit/flow to test type, file, cases, and update trigger. Paths reflect the target
-> structure. Rows added as the creating TODO lands. "exists ✓" = already in repo.
+> Maps each unit/flow to test type, file, cases, and update trigger. Paths are relative to
+> `src/` unless they start with `__integration__/` or `.maestro/`. Rows marked *not written yet*
+> name a planned test that does not exist.
 > Types: **unit** (Jest+RTL), **int** (contract, mocked network/socket), **e2e** (Maestro).
 
 ## Auth
 | Item | Type | Test file | Cases | Update when |
 |---|---|---|---|---|
 | api/auth.login + useLogin | int+unit | services/api/__tests__/api.test.ts + hooks/auth/__tests__ | posts `{ identifier, password }` (a driver ID *or* an email) to /api/auth/login; sign-in by driver ID keeps `driverCode` on the saved account; **driver role-gate**; 401 | login identifier shape, role gate, or saved-account fields change |
-| auth.register/refresh/logout | int | __integration__/auth.int.test.tsx | body, expired refresh→logout | auth flow changes |
+| auth refresh/logout | int | __integration__/auth.int.test.tsx | body, expired refresh→logout | auth flow changes |
 | Forgot password sends drivers to their manager + LoginScreen link | unit | screens/__tests__/ForgotPasswordScreen.test.tsx + screens/__tests__/LoginScreen.test.tsx | the screen says the transport manager resets the password, asks for no email and sends no code, "Back to sign in" goes back; the Login link opens it (the emailed-code flow was removed: manager-created drivers have no identity email) | how drivers recover a password changes |
 | api/auth.getMe + useMeQuery | unit | hooks/auth/__tests__/auth.test.ts | reads the account back from /api/auth/me; refetches on mount instead of trusting the cache, since a manager edits these details elsewhere; `useLogin` keeps `phoneNumber` on the saved account | the profile screen needs another manager-maintained field |
 | EnrollmentKeyCard + useMyEnrollmentKeyQuery | unit | features/profile/__tests__/EnrollmentKeyCard.test.tsx + hooks/auth/__tests__/auth.test.ts | covered, the field reads "Tap to reveal" and no character of the key is rendered; tapping it reveals the key on one line, re-hides itself after a timeout, and re-masks when rotated while revealed; Copy puts the real key on the clipboard while the display stays masked, then returns the button to "Copy"; shares a message that names the driver and puts the key on its own line, and stays to those two things; survives Share being unavailable or dismissed; a rotation drops a stale "Copied"; error offers a retry rather than a blank card; the query refetches on mount because a rotation silently voids the cached key | the key card's actions change, the masking rule changes, or the key stops being manager-rotatable |
 | DriverProfileScreen "Your details" | unit | screens/__tests__/DriverProfileScreen.test.js | renders the manager's `phoneNumber` (the row read a `phone` field that never existed); server copy wins over the account stored at sign-in for both phone and email; an email the manager cleared disappears rather than lingering; falls back to the stored account while `/me` is in flight | the details shown change, or the merge between stored and server copies changes |
-| AuthContext | unit | context/__tests__/AuthContext.test.tsx | load/save/logout/401-refresh/role-gate | auth logic changes |
-| Login + role-gate + logout | e2e | .maestro/auth-*.yaml | driver in, non-driver rejected, logout | auth UI changes |
+| AuthContext | unit | context/__tests__/AuthContext.test.js | load/save/logout/401-refresh/role-gate | auth logic changes |
+| Login + role-gate + logout | e2e | *not written yet* (todo 060) | driver in, non-driver rejected, logout | auth UI changes |
 
-## Bus & Routes
+## Vehicle & Routes
 | Item | Type | Test file | Cases | Update when |
 |---|---|---|---|---|
-| useMyVehicleQuery / updateVehicle | unit+int | hooks/vehicle/__tests__ + __integration__/vehicle.int.test.tsx | keys, update request+response shape, 403 on another driver's vehicle (drivers no longer register vehicles; managers assign them) | vehicle schema changes |
-| routes (getRouteById) | unit+int | hooks/route/__tests__ + __integration__/routes.int.test.tsx | public route resolves; a PRIVATE (manager-only custom) route 404s and surfaces as a query error. "My Routes" and custom-route creation/recording were removed from the app (commits e69eeac, eba9229) — there is no create/management payload left to contract-test | route schema changes, or getRouteById's auth rule changes |
-| Register bus / create route | e2e | .maestro/bus-registration.yaml, route-management.yaml | register→details, create→list | UI changes |
+| useMyVehicleQuery / getMyVehicle | unit+int | hooks/vehicle/__tests__ + __integration__/vehicle.int.test.tsx | keys, revalidation, bearer request (drivers no longer register or edit vehicles; managers assign them) | vehicle schema changes |
+| routes (getRouteById + useRouteDetailsQuery) | int | __integration__/routes.int.test.tsx | public route resolves; a PRIVATE (manager-only custom) route 404s and surfaces as a query error. "My Routes" and custom-route creation/recording were removed from the app (commits e69eeac, eba9229) — there is no create/management payload left to contract-test | route schema changes, or getRouteById's auth rule changes |
 
 ## Tracking (hero)
 | Item | Type | Test file | Cases | Update when |
@@ -33,15 +33,14 @@
 | backgroundLocation (OS task) | unit | services/__tests__/backgroundLocation.test.ts | dispatches each OS-delivered fix and restores persisted state first (headless launch); no-ops with no active shift or an empty batch; reconnects the socket from the stored token when woken with a dead one, and still buffers when no token exists; registers updates with an Android `foregroundService` notification and `pausesUpdatesAutomatically: false`; start/stop are idempotent and swallow OS failures rather than throwing | background task or foreground-service options change |
 | useBackgroundTracking (permission escalation) | unit | hooks/__tests__/useBackgroundTracking.test.ts | offers the upgrade only while on duty without permission, and stops offering once dismissed or already granted; grant starts OS updates, denial records `'denied'` and starts nothing, granted-but-OS-refused reports inactive; a later shift auto-starts without re-prompting; stops OS updates on shift end **and on unmount**, so logout cannot strand a foreground service | background permission flow or Play disclosure requirements change |
 | BackgroundLocationDisclosure | unit | features/dashboard/__tests__/BackgroundLocationDisclosure.test.tsx | states background collection and when it stops (Google Play requires this before the system prompt); allow/dismiss callbacks; renders nothing when hidden | disclosure copy or Play policy changes |
-| location service / locationUtils | unit | services/__tests__/location.test.ts, helpers/__tests__/locationUtils.test.ts | permission branches, distance/throttle | location logic changes |
+| locationDispatch / locationUtils | unit | services/__tests__/locationDispatch.test.ts, helpers/__tests__/locationUtils.test.ts | permission branches, distance/throttle | location logic changes |
 | tracking socket contract | int | __integration__/tracking.int.test.tsx | start/location/stop payloads, ack, reconnect replay | contract changes |
-| Start→broadcast→stop, permission, offline | e2e | .maestro/tracking-*.yaml | core lifecycle + permission + offline | tracking UI changes |
+| Start→broadcast→stop, permission, offline | e2e | *not written yet* (todos 062, 063, 067) | core lifecycle + permission + offline | tracking UI changes |
 
 ## Theme (Signal Ink redesign)
 | Item | Type | Test file | Cases | Update when |
 |---|---|---|---|---|
 | theme tokens (signal/ink/duty/type/space/radius) + textStyle/fontFamily helpers | unit | theme/__tests__/theme.test.js | color group presence, English-only font families, overline role, 4pt spacing scale, textStyle output per role/weight/color, fontFamily weight resolution | STYLEGUIDE.md token values change |
-| constants/theme.js compat shim | unit | theme/__tests__/theme.test.js | COLORS/FONTS/SPACING/BORDER_RADIUS/SHADOWS map onto the new theme tokens (old "bold" → Inter medium) | shim mapping changes, or shim is deleted (Phase 6) |
 
 ## UI kit primitives (Signal Ink, `src/components/ui/`)
 | Item | Type | Test file | Cases | Update when |
@@ -56,14 +55,13 @@
 | ConfirmSheet + BackgroundLocationDisclosure on edge-to-edge Android | unit | components/ui/__tests__/ConfirmSheet.test.tsx, features/dashboard/__tests__/BackgroundLocationDisclosure.test.tsx | with a 48 px bottom inset in `SafeAreaInsetsContext` the sheet's bottom padding is 20 + 48 so End journey / Log out / Not now sit above the back/home bar; with no inset it keeps its 32 px | sheet padding or the safe-area handling changes |
 | FormInput (Input spec) | unit | components/ui/__tests__/components.test.js | label/placeholder render, error text render/omit | STYLEGUIDE §6.1 Input spec changes |
 | PrimaryButton (Button spec) | unit | components/ui/__tests__/components.test.js | title render, loading spinner + testID, disabled blocks onPress, primary/secondary/danger variants | STYLEGUIDE §6.1 Button spec changes |
-| InfoRow / SectionCard / LoadingScreen / ScreenHeader | unit | components/ui/__tests__/components.test.js | existing render assertions (kept green through recolor + ScreenHeader left-align) | STYLEGUIDE §6.1 spec changes |
+| LoadingScreen / ScreenHeader | unit | components/ui/__tests__/components.test.js | existing render assertions (kept green through recolor + ScreenHeader left-align) | STYLEGUIDE §6.1 spec changes |
 | OfflineBanner / InlineError / ErrorState | unit | components/ui/__tests__ (existing files) | existing behavior assertions (kept green through recolor to warning/danger tokens) | STYLEGUIDE §2 token values change |
-| TrackingStatusBadge (alias → StatusPill) | unit | components/ui/__tests__/TrackingStatusBadge.test.tsx | existing status→label assertions (kept green through the StatusPill alias) | deleted in Phase 6 once TrackingStatusCard is removed |
 
 ## Home / DutyHero (Signal Ink)
 | Item | Type | Test file | Cases | Update when |
 |---|---|---|---|---|
-| Quick actions (Home) | unit | screens/__tests__/DriverDashboard.test.js | My routes row navigates to RouteManagement, so the route list is reachable without going via Profile | Home action rows change |
+| Quick actions (Home) | unit | screens/__tests__/DriverDashboard.test.js | offers the QR scanner row (and the On board card) when the route uses QR boarding, and no My routes row or route recorder | Home action rows change |
 | Go on duty failure surfaced (issue #20) | unit | screens/__tests__/DriverDashboard.test.js | a `useTrackingSession` error state pops an `Alert.alert` with the specific server-refusal message; idle status never alerts | error-surfacing UI or the tracking-session error shape changes |
 | Stop-tracking ack failure surfaced (issue #12) | unit | screens/__tests__/DriverDashboard.test.js | an error while `status === 'tracking'` (an unconfirmed stop) pops "Couldn't confirm you're off duty" with the specific reason; tracking cleanly with no error never alerts | error-surfacing UI or the tracking-session error shape changes |
 | dutyHeroState (pure state machine) | unit | features/dashboard/__tests__/dutyHeroState.test.ts | off duty (bus/no bus/connecting), live, live+updated-Ns-ago, reconnecting (priority over denied), permission denied, gpsQualityLabel thresholds; unassigned-vehicle messaging (issue #21): distinct subline when `hadVehicleBefore` is true, ignored once a vehicle is present again; **lost-connection warning while tracking (issue #30): distinct subline+dot when `lostConnection` is true; reconnecting takes priority over it; it takes priority over permission-denied**; **`status === 'starting'`/`'error'` now map to a distinct "Starting…"/"Couldn't go live" subline instead of silently falling through to the generic off-duty display (issue #31); a start error keeps GO disabled if there's still no vehicle**; **`status === 'pending'` (offline GO, Offline & Caching Audit chunk 1) maps to "You're on duty" + amber dot + "No signal — you'll sync when you're back online", GO enabled; with `permission === 'denied'` it swaps to "Allow location so this shift can be saved" + the Allow action** | STYLEGUIDE §6.2/§8 DutyHero states or copy change |
@@ -71,9 +69,7 @@
 | DriverDashboard — unassigned-vehicle messaging (issue #21) | unit | screens/__tests__/DriverDashboard.test.js | never-registered driver sees the generic register message; a driver who previously had a vehicle (persisted in AsyncStorage `driver_had_vehicle_before`) sees the distinct "assignment was removed" message once the vehicle disappears; the flag is persisted the first time a vehicle is observed | vehicle-presence tracking or the persisted-flag key changes |
 | DriverDashboard — lost-connection warning wiring (issue #30) | unit | screens/__tests__/DriverDashboard.test.js | `broadcast.lostConnection` reaches DutyHero and renders the warning while `status === 'tracking'`; suppressed (passed as `false`) while off duty even if the hook still reports a stale streak | the broadcast→DutyHero wiring changes |
 | GoButton | unit | features/dashboard/__tests__/GoButton.test.tsx | GO/END label+a11y-label, onPress fires, disabled blocks press, disabled/busy accessibilityState, idle pulse ring only when off-duty+enabled | STYLEGUIDE §6.2 GoButton spec changes |
-| StatChip | unit | features/dashboard/__tests__/StatChip.test.tsx | value/label render | STYLEGUIDE §6.2 StatChip spec changes |
 | VehicleCard (renamed from AssignedBusCard) | unit | features/dashboard/__tests__/VehicleCard.test.tsx | shows the vehicle name only — no internal ID, no seat count; route name as the sub-line when present (absent, not blank, when there is none); renders the `bus` Ionicons glyph rather than the missing-icon "?" that `name="vehicle"` produced; no-vehicle empty state reading "Ask your manager to assign one", not pressable (there is no in-app form); visibility pill reads Hidden off duty and Visible while broadcasting, and is absent when there is no vehicle | STYLEGUIDE §6.2 VehicleCard spec changes, or seat/ID display returns |
-| CustomRouteSection (restyled, `children` prop removed) | unit | features/dashboard/__tests__/CustomRouteSection.test.tsx | renders null when no custom-route content, awaiting-naming card, create-mode recorder, update-mode recorder, update-route banner + button | recorder/update flow or restyle changes |
 | PermissionDeniedState (restyled, STYLEGUIDE §8 copy) | unit | components/__tests__/PermissionDeniedState.test.tsx | shows exact §8 copy, Allow-location button opens Settings | copy or Settings-link behavior changes |
 | useLocationBroadcast — accuracy passthrough | unit | hooks/__tests__/useLocationBroadcast.test.ts | accuracy carried onto lastFix when reported, undefined when not (UI-only; never sent over the wire) | GPS stat chip data source changes |
 | GPS heading on `driver:location` | unit | helpers/__tests__/locationUtils.test.ts + services/__tests__/socket.test.ts + hooks/__tests__/useLocationBroadcast.test.ts + services/__tests__/backgroundLocation.test.ts + services/__tests__/locationDispatch.test.ts | `usableHeading` keeps the GPS course only at 1 m/s or faster, drops -1 / missing values and wraps 360 to 0; `emitLocation` adds `heading` to the payload when it is a number and leaves the key out when null; the foreground watcher and the background task both put the heading on the fix (null while parked); `emitFix` passes `fix.heading` through | the heading rule, the speed threshold, or the `driver:location` payload changes |
@@ -85,23 +81,12 @@
 | Communication popups and reloads | unit | features/communications/__tests__/provider.events.test.js | 20 events from one broadcast give one reload after `RELOAD_COALESCE_MS` and a later event a second one; no popup for the driver's own broadcast copy, own acknowledgment or a read receipt; an absence pops "Absence reported" with the event text, 8 points below the top inset, and a tap opens Riders, Absences; the same event twice pops once; `popupFor` titles for cancelled, retired and plain messages, and "Rider update" for an account-deletion leave or return | the provider's socket handlers, popup rule or reload window change |
 | "Sent" without waiting for reloads | unit | features/communications/__tests__/hooks.send.test.js | `useExplicitSend.submit` resolves with the server's answer and shows "Sent" while a list reload is still hanging, and the reload did start | `useExplicitSend` feedback or invalidation changes |
 | Socket keeps its connection on a token refresh | unit | services/__tests__/socket.test.ts (`a refreshed token`) | a connected socket is not disconnected and saves the new token; a refused one (`active` false) connects with it; one socket.io is retrying is left alone | `connectSocket` token handling changes |
-| AppNavigator (MainTabs + root stack) | unit | navigation/__tests__/AppNavigator.test.js | 4 tabs render with Home active by default, tab switch, BusRegistration/RouteManagement push above tabs, login/loading gates | navigation structure changes |
+| AppNavigator (MainTabs + root stack) | unit | navigation/__tests__/AppNavigator.test.js | Home/Riders/Profile tabs render with Home active (no Earnings or Trips tab), tab switch, QRScanner pushes above the tabs, login/loading gates | navigation structure changes |
 
-## Trips tab (Signal Ink)
+## Profile / Login (Signal Ink)
 | Item | Type | Test file | Cases | Update when |
 |---|---|---|---|---|
-| TripHistoryScreen (Card+ListRow pattern) | unit | screens/__tests__/TripHistoryScreen.test.js | header copy, row render (route/date/start time), no money or payment status rendered even for legacy records, empty state (incl. on fetch failure with nothing cached), pull-to-refresh reload, **previously loaded trips stay on screen when a pull-to-refresh fails instead of clearing to the empty state (issue #15)** | STYLEGUIDE §7.2 Trips spec or copy changes |
-| useDriverTripsQuery — TanStack Query migration (issue #15) | unit | hooks/trips/__tests__/trips.test.ts | returns `api.getDriverTrips(token, {page:1, limit:30})` data, loading only until first response resolves, cached data renders instantly on remount and survives a later background fetch error | trips query key/shape or caching policy changes |
-
-## Profile / Bus registration / My routes / Login (Signal Ink)
-| Item | Type | Test file | Cases | Update when |
-|---|---|---|---|---|
-| DriverProfileScreen (identity block + logout moved here) | unit | screens/__tests__/DriverProfileScreen.test.js | header/avatar-initial/identity render, My routes navigation, bus EmptyState → BusRegistration nav, logout opens ConfirmSheet then calls the mutation, Replay-tutorial row shown only for custom routes | Profile layout, logout flow, or custom-route gating changes |
-| BusRegistrationScreen (single Card, Saved pill, InlineError) | unit | screens/__tests__/BusRegistrationScreen.test.js | header copy, blocked submit shows field errors, successful save shows Saved pill + delayed goBack, failed save shows InlineError, booking toggle | form fields, save flow, or copy changes |
-| RouteManagementScreen ("My routes" header, success Card) | unit | screens/__tests__/RouteManagementScreen.test.tsx | header copy, existing routes render, "{name} added." banner after create | screen wiring or copy changes |
-| RouteForm (Card + FormInput) | unit | features/route-management/__tests__/RouteForm.test.tsx | field errors, normalized submit payload, form clears after submit, mutation error message | form fields or validation changes |
-| RouteListItem (Card + StatusPill) | unit | features/route-management/__tests__/RouteListItem.test.tsx | route details render, ACTIVE/INACTIVE StatusPill | STYLEGUIDE route-card spec changes |
-| RouteList (EmptyState) | unit | features/route-management/__tests__/RouteList.test.tsx | routes render with count badge, empty state copy, error+retry | list spec or copy changes |
+| DriverProfileScreen (identity block + logout moved here) | unit | screens/__tests__/DriverProfileScreen.test.js | header/avatar-initial/identity render, no My routes row, no-vehicle state tells the driver to ask their manager (no form), logout opens ConfirmSheet then calls the mutation, no Replay-tutorial row, cached key/vehicle survive a failed refetch | Profile layout, logout flow, or custom-route gating changes |
 | LoginScreen (ink hero top 35%) | unit | screens/__tests__/LoginScreen.test.tsx | "Driver ID or email" + password inputs render, blocked submit + inline errors, signs in with either an email or a driver ID, identifier is trimmed, role-gate error copy, loading state | validation, the sign-in identifier, role gate, or copy changes |
 | ShiftVehicleIcon (recolorable body/detail) | unit | components/__tests__/ShiftVehicleIcon.test.js | renders at given size, defaults to signal/white, accepts custom colors, and uses the React-compatible SVG `className` property without a web console warning | mark recoloring or SVG root attributes change |
 | lib/errors — INVALID_CREDENTIALS copy | unit | lib/__tests__/errors.test.ts | returns the exact STYLEGUIDE §8 "Wrong email or password. Try again." string | auth error copy changes |
@@ -109,14 +94,14 @@
 ## Cross-cutting
 | Item | Type | Test file | Cases | Update when |
 |---|---|---|---|---|
-| api transport | unit | services/api/__tests__/transport.test.ts | timeout, size, single read, **code preserved** | transport changes |
+| api transport | unit | *not written yet* (todo 040); server `code` mapping is covered in lib/__tests__/errors.test.ts | timeout, size, single read, **code preserved** | transport changes |
 | lib/errors | unit | lib/__tests__/errors.test.ts | kinds incl permission/tracking, no leak, tracking-kind copy is jargon-free ("Couldn't confirm you're online with the server…"); **429 surfaces the server message when present, falls back to the generic copy when it isn't; 502/503/504 map to the same safe generic message as 500, with no body detail leaked (issue #31)** | taxonomy or copy changes |
 | Profile app version line | unit | screens/__tests__/DriverProfileScreen.test.js | shows `Pingo Driver v<version> (build <n>)`; degrades to `Version unavailable` rather than printing null | the profile footer or `helpers/appVersion.ts` changes |
 | App updates (native APK version check) | unit | hooks/__tests__/useAppUpdateCheck.test.ts, services/api/__tests__/appReleases.test.ts, components/ui/__tests__/UpdateAvailableBanner.test.tsx | iOS/`__DEV__`/Play-gate skips, strict versionCode compare, download -> content URI -> install order, progress, error surfacing, driver `app=` param with no auth header, dismiss vs mandatory banner | the check, the banner, the release API, or the `apk` EAS env; **Play mode** (flag unset): semver `isNewerVersion`, no update when versions are equal even if versionCode differs, `openStore` opens `market://` then falls back to https, error surfaced when neither opens; banner shows 'Update on Google Play' and never an install button |
 | app.config.js release config | unit | __tests__/appConfig.test.js | arm-only `reactNativeArchitectures`; `REQUEST_INSTALL_PACKAGES` only when `EXPO_PUBLIC_APK_UPDATER=1` (never in the Play .aab) | app.config.js or eas.json profiles change |
 | ErrorState/InlineError/OfflineBanner | unit | components/ui/__tests__ | states, Retry, offline, ErrorState `message` override (pull-to-refresh copy) | error UX changes |
-| backendStatus | unit | services/__tests__/backendStatus.test.ts | monitor, subscribe, patterns; **several rapid online/offline cycles in a row still notify exactly once per actual change, with no dropped or duplicated notifications, and redundant same-state calls collapse into a single notification (issue #31)** | health logic changes |
-| Offline cold start | e2e | .maestro/offline-*.yaml | cached + banner | offline behavior changes |
+| backendStatus | unit | services/__tests__/backendStatus.test.js | monitor, subscribe, patterns; **several rapid online/offline cycles in a row still notify exactly once per actual change, with no dropped or duplicated notifications, and redundant same-state calls collapse into a single notification (issue #31)** | health logic changes |
+| Offline cold start | e2e | *not written yet* | cached + banner | offline behavior changes |
 | Safe-area imports (edge-to-edge) | unit | screens/__tests__/safeAreaImports.test.js | no file under src/ imports SafeAreaView from 'react-native' (iOS-only, a no-op on Android, so headers slide under the status bar); App.js wraps the tree in SafeAreaProvider so insets resolve | a screen adds safe-area handling, or edgeToEdgeEnabled changes |
 | Rider directory + profile | behavior | features/communications/__tests__/riders.test.js | segmented tab defaults to Riders and mounts only the visible segment, row subtitle and tap-through, search by name/code, no picture and no avatar request anywhere (list, absences, profile), neither segment offers a Refresh button, 404 reads as no longer enrolled, no address anywhere, `gradeLine` table | the Riders tab or rider profile |
 | Absences segment | behavior | features/communications/__tests__/riders.test.js | lists only `ABSENT` rows as plain rider rows with organization · pickup beneath, hides cancelled riders and the old section/summary/Refresh copy, tap opens rider profile, empty day and search miss each say so, a read-only `Today · DD/MM/YYYY` line with no date input or Today/Tomorrow shortcuts and the request always for today, `toDisplayDate` | the Absences segment, `AbsencesScreen`, or `RiderRow` |
@@ -129,8 +114,7 @@
 | Item | Type | Test file | Cases | Update when |
 |---|---|---|---|---|
 | Reduce-motion gating | unit | components/ui/__tests__/Skeleton.test.tsx, components/ui/__tests__/ConfirmSheet.test.tsx, features/dashboard/__tests__/GoButton.test.tsx | each animated loop/entrance checks `AccessibilityInfo.isReduceMotionEnabled()` and skips/snaps when true (ring/sheet/skeleton still render, just don't animate) | STYLEGUIDE §5 motion tokens or reduce-motion handling changes |
-| ErrorState `message` override on pull-to-refresh lists | unit | features/earnings/__tests__/EarningsHistoryList.test.tsx, features/earnings/__tests__/DailyBreakdownChart.test.tsx, features/route-management/__tests__/RouteList.test.tsx | list error states render the exact STYLEGUIDE §8 "Couldn't load. Pull down to try again." copy instead of the raw AppError message | list error copy changes |
-| Jargon-free copy (socket/session/fix/tracking absent from rendered strings) | unit | components/ui/__tests__/TrackingStatusBadge.test.tsx, lib/__tests__/errors.test.ts, components/__tests__/CustomRouteRecorder.test.js | TrackingStatusBadge "Live" label (was "Tracking"), errors.ts tracking-kind copy, CustomRouteRecorder's no-fix Alert copy ("No location yet" / "location update") | any new user-facing string — re-run the copy grep before merging |
+| Jargon-free copy (socket/session/fix/tracking absent from rendered strings) | unit | lib/__tests__/errors.test.ts | errors.ts tracking-kind copy | copy changes |
 | FormInput accessibilityLabel | unit | components/ui/__tests__/components.test.js | TextInput exposes an accessibilityLabel derived from `label` (falls back to `placeholder`) | Input a11y spec changes |
 | GoButton accessibilityLabel/State | unit | features/dashboard/__tests__/GoButton.test.tsx | "Go online"/"End journey" label swap, `accessibilityState={{ disabled, busy }}` | GoButton states change |
 
@@ -170,10 +154,10 @@
 - helpers/__tests__/formatters.test.js ✓
 - helpers/__tests__/geo.test.js ✓
 - components/ui/__tests__/components.test.js ✓
-- components/__tests__/CustomRouteRecorder.test.js ✓
 - screens/__tests__/DriverDashboard.test.js ✓
 
-Full current suite: 350 tests across 56 suites, run via `npm test`. See the sections above for
+Run `npm test` for the current suite size. See the sections above for
 per-area coverage — this list is not exhaustive, just the pre-Signal-Ink baseline.
 
 | Pickup / Drop journey choice | unit (Jest+RTL) | src/features/dashboard/__tests__/journeys.test.ts, JourneyPicker.test.tsx, SetUpJourneyCard.test.tsx, CustomRouteCard.test.tsx (journey label); src/screens/__tests__/DriverDashboard.test.js (`pickup and drop journeys`); src/services/__tests__/routeRecorder.test.ts (`journeys`); src/hooks/customRoute/__tests__/customRoute.test.ts; src/hooks/__tests__/useTrackingSession.test.ts (`the chosen journey`); src/services/__tests__/socket.test.ts | no choice for a single-route vehicle or an older backend; both journeys offered and preselected by time of day; each journey shows its own progress; the ride is recorded and uploaded against the chosen journey (never glued onto the other); the choice is sent with GO and repeated on reconnect / offline start, then forgotten at End; picker locked on duty; a missing journey can be set up and GO is refused until it exists | the journey rules, `GET /current` shape, `driver:start-tracking` payload or recorder change |
+| Removed 2026-12-22 (legacy cleanup) | — | — | rows and tests for TripHistoryScreen, useDriverTripsQuery, StatChip, InfoRow, the `constants/theme.js` shim, usePlaceName, useRegister/`api.register`, useUpdateVehicle/`api.updateVehicle`, and the unused formatCurrency/formatDate/formatDateTime were deleted with the code | — |

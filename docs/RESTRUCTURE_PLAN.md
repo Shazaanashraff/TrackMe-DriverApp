@@ -1,7 +1,10 @@
 # Driver App Restructure Plan
 
-> Planning doc; execution via `todos/` (Phases 0–2, 7). Targets in ARCHITECTURE.md (structure),
-> DATA_LAYER.md (fetching), LOCATION_TRACKING.md (GPS), ERROR_HANDLING.md (UX).
+> **Historical (written 2026-07; the restructure is done).** Kept for the decisions it records.
+> The "Current state" below describes the app *before* the restructure: the earnings, trip
+> history, vehicle registration and route management screens it names have since been removed.
+> For the app as it is now read ARCHITECTURE.md, DATA_LAYER.md, LOCATION_TRACKING.md and
+> ERROR_HANDLING.md.
 
 ## Decisions (locked, same as user-app)
 - Data/caching: TanStack Query + AsyncStorage persister.
@@ -10,7 +13,7 @@
 - Language: incremental TypeScript (`allowJs`, convert on touch, new files TS).
 - TODO home: `driver-app/todos/`.
 
-## Current state (verified 2026)
+## State before the restructure (2026-07)
 - 7+ screens call `api.*` via `authenticatedRequest` with hand-rolled loading/error; no
   caching/dedup/background refresh.
 - `services/api.js` flat object; `parseResponse` **drops server `code`** (keeps only message +

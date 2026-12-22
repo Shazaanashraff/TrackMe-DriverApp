@@ -20,11 +20,6 @@ jest.mock('socket.io-client', () => ({
   io: (url: string, opts: unknown) => mockIo(url, opts),
 }));
 
-jest.mock('../notificationService', () => ({
-  __esModule: true,
-  setupSocketNotificationListeners: jest.fn(() => ({ cleanup: jest.fn() })),
-}));
-
 beforeEach(() => {
   jest.resetModules();
   jest.clearAllMocks();

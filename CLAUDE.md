@@ -1,8 +1,8 @@
 # driver-app — Pingo Driver App
 
 Expo React Native app (SDK ~54) for bus drivers: go on duty, broadcast real-time GPS, scan
-passenger QR passes, record custom routes, and track earnings. Standalone project — shares
-**no code** with `user-app`.
+passenger QR passes, record a custom route's first rides, and message riders. Standalone
+project — shares **no code** with `user-app`.
 
 **This file is a router, not a manual.** It gives you the shape of the app and points you at the
 one doc you need. Deep detail lives in [`docs/`](docs/README.md) — do not duplicate it here.
@@ -42,8 +42,7 @@ git config core.hooksPath .githooks
 | QR scanning + boarding/alighting + the on-board roster | [`docs/modules/BOARDING.md`](docs/modules/BOARDING.md) |
 | Vehicle registration (removed: managers assign vehicles) | [`docs/modules/BUS_REGISTRATION.md`](docs/modules/BUS_REGISTRATION.md) |
 | Recording + submitting custom routes | [`docs/modules/ROUTE_MANAGEMENT.md`](docs/modules/ROUTE_MANAGEMENT.md) |
-| Earnings, payouts, daily breakdown | [`docs/modules/EARNINGS.md`](docs/modules/EARNINGS.md) |
-| Trip history | [`docs/modules/TRIP_HISTORY.md`](docs/modules/TRIP_HISTORY.md) |
+| Riders tab: rider messages, absences, quick broadcasts | [`docs/modules/COMMUNICATIONS.md`](docs/modules/COMMUNICATIONS.md) |
 | Driver profile | [`docs/modules/PROFILE.md`](docs/modules/PROFILE.md) |
 | Native-APK update check / install banner (direct-APK builds only) | [`docs/modules/APP_UPDATES.md`](docs/modules/APP_UPDATES.md) |
 | Offline / backend-status handling | [`docs/modules/OFFLINE_STATUS.md`](docs/modules/OFFLINE_STATUS.md) |
@@ -59,30 +58,38 @@ git config core.hooksPath .githooks
 ```
 src/
   screens/            One file per screen (DriverDashboard, QRScanner, BoardingRoster,
-                      TripHistory (unmounted), DriverProfile, Login)
-  features/<domain>/  dashboard (DutyHero, GoButton, OnBoardCard,
-                      dutyHeroState.ts, useSocketConnection), boarding,
-                      profile, communications (private messages, dated absences, quick
-                      broadcasts, and the app-owned realtime bridge)
-  components/         ErrorBoundary, OfflineScreen, PermissionDeniedState, ShiftVehicleIcon (SVG
+                      DriverProfile, Login, ForgotPassword)
+  features/<domain>/  dashboard (DutyHero, GoButton, VehicleCard, OnBoardCard,
+                      CustomRouteCard, JourneyPicker, SetUpJourneyCard, StopNameSheet,
+                      BackgroundLocationDisclosure, dutyHeroState.ts, journeys.ts,
+                      useSocketConnection), boarding (useBoardingScan), profile
+                      (EnrollmentKeyCard), communications (Riders tab, rider profile,
+                      private messages, dated absences, quick broadcasts, and the
+                      app-owned realtime bridge)
+  components/         ErrorBoundary, PermissionDeniedState, ShiftVehicleIcon (SVG
                       logo mark); components/ui/ = Signal Ink primitives
   context/
     AuthContext.js    Auth state, login/logout, token refresh, authenticatedRequest()
+    NetworkStatusContext.js  Starts the network monitor; exposes online/degraded/offline
   navigation/          AppNavigator — auth gate → MainTabs + pushed screens
-  hooks/<domain>/      auth, boarding, vehicle, route (TanStack Query)
+  app/queryClient.ts   TanStack Query client + AsyncStorage persistence
+  hooks/<domain>/      auth, boarding, vehicle, route, customRoute (TanStack Query)
+  hooks/               useTrackingSession, useLocationBroadcast, useBackgroundTracking,
+                       useAppUpdateCheck
   services/
-    api/ + api.js      HTTP calls (api/ split by domain; api.js re-exports for legacy call sites)
+    api/ + api.js      HTTP calls (api/ split by domain; api.js re-exports api/index)
     socket.ts          Socket.IO — emitLocation, start/stopTracking
     backendStatus.js   Health poller + NetInfo — three-way online/degraded/offline state
-    notificationService.js
     locationDispatch.ts    # Shared GPS pipeline: throttle + offline buffer + emit.
                            # Both the foreground watcher and the background task feed this.
     backgroundLocation.ts  # TaskManager background location task (registered from App.js
                            # at module scope — the OS can launch the process headless, so this
                            # registration must never move into a screen)
+    routeRecorder.ts   Records a custom route's first rides (points + named stops)
   lib/                 queryKeys, errors
-  helpers/             formatters, geo (haversine), locationUtils (shouldEmit throttle)
-  theme/               Signal Ink tokens + `theme` object; constants/theme.js is a compat shim
+  helpers/             formatters (formatTime), geo (haversine), locationUtils (shouldEmit
+                       throttle), appVersion
+  theme/               Signal Ink tokens + `theme` object
 ```
 
 ### Navigation flow
@@ -90,7 +97,7 @@ src/
 ```
 App.js
 └── AppNavigator (root native stack)
-    ├── [logged out]   → Login            (only role `driver` may sign in — enforced in LoginScreen)
+    ├── [logged out]   → Login, ForgotPassword (only role `driver` may sign in — enforced in LoginScreen)
     └── [logged in]    → MainTabs (bottom tabs) + pushed: QRScanner, BoardingRoster, RiderProfile
                            MainTabs:
                            ├── Dashboard      ("Home" tab — DutyHero + VehicleCard + OnBoardCard)
@@ -100,15 +107,17 @@ App.js
 
 Going offline no longer takes the app over: the navigators stay mounted so a driver keeps
 access to the vehicle enrollment code and the offline GPS buffer while the backend is
-unreachable. `startBackendHealthMonitor()` still runs in `App.js`, and `OfflineBanner` and the
-query layer subscribe to it, but no offline state is threaded into `AppNavigator`.
-`OfflineScreen.js` is currently an orphan: nothing renders it.
+unreachable. `NetworkStatusProvider` (`src/context/NetworkStatusContext.js`, mounted in
+`App.js`) starts the network monitor, and `OfflineBanner` and the query layer read it, but no
+offline state is threaded into `AppNavigator`. There is no full-screen offline page.
+There is no Trips or Earnings tab: earnings were removed on 2026-08-07, and the unmounted trip
+history screen was deleted on 2026-12-22 because the backend saves no trip when a journey ends.
 Only `driver` role users may log in (enforced in `LoginScreen`).
 Tab screen names stay `Dashboard`/`DriverProfile` so existing
 `navigation.navigate('…')` call sites keep working; pushed screens (`QRScanner`,
 `BoardingRoster`) are registered on the root stack above the tabs, so navigating to
 them from a tab bubbles up automatically.
-See `docs/redesign/SIGNAL_INK_PLAN.md` for the in-progress "Signal Ink" reskin driving this.
+The "Signal Ink" reskin is done; `docs/redesign/SIGNAL_INK_PLAN.md` is its historical plan.
 See `docs/modules/COMMUNICATIONS.md` for message, absence, broadcast, push, and recovery contracts.
 
 ---
@@ -143,26 +152,27 @@ See `docs/modules/COMMUNICATIONS.md` for message, absence, broadcast, push, and 
 | `FormInput`    | Labeled text input; `icon`, `error` props; focus ring in signal blue |
 | `PrimaryButton`| `variant` = primary/secondary/danger; `loading`/`disabled`; override style via `style` prop |
 | `ScreenHeader` | Back (chevron-back) + left-aligned title + right placeholder |
-| `InfoRow`      | Horizontal label/value row with bottom border (used in DriverProfile) |
 | `LoadingScreen`| Full-screen centered ActivityIndicator, page bg + signal-blue spinner |
 | `OfflineBanner` / `InlineError` / `ErrorState` | Status/error surfaces recolored to theme tokens |
+| `OfflineActionNote` | Inline note under an action that needs the backend while offline |
+| `UpdateAvailableBanner` | Install banner for direct-APK builds (see `docs/modules/APP_UPDATES.md`) |
 
 All primitives read colors/type/spacing from `src/theme/` only (no hardcoded hex). See
 `docs/redesign/STYLEGUIDE.md` §6.1 for the full spec each one implements.
 
 ---
 
-## Helpers (`src/helpers/formatters.js`)
+## Helpers (`src/helpers/`)
 
-| Function | Returns |
+| File / function | Purpose |
 |----------|---------|
-| `formatCurrency(amount)` | `"Rs. 0.00"` format |
-| `formatDate(dateString)` | `"15 Jun 2024"` format |
-| `formatTime(dateString)` | `"02:30 PM"` format |
-| `formatDateTime(dateString)` | date + time combined |
+| `formatters.js` `formatTime(dateString)` | `"02:30 PM"` format; used by `BoardingRosterScreen` |
+| `geo.js` | Haversine distance and breadcrumb helpers |
+| `locationUtils.ts` | `distanceMeters`, `shouldEmit` throttle, `usableHeading` (GPS path) |
+| `appVersion.ts` | Installed version label ("v1.0.2 (build 5)") shown to drivers and compared by the update check |
 
-Used across `TripHistoryScreen` and `DriverProfileScreen`. `formatCurrency` is retained for
-future use; the driver app no longer displays money anywhere (earnings removed 2026-08-07).
+The driver app shows no money anywhere (earnings removed 2026-08-07), so the old currency and
+date formatters were deleted.
 
 ---
 

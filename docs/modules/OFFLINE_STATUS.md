@@ -9,7 +9,12 @@ here — that is the change protocol, not optional extra work.
 
 ## Source of truth until this doc exists
 
-`src/services/backendStatus.js`, `src/components/ui/OfflineScreen.js`, `App.js`
+`src/services/backendStatus.js`, `src/context/NetworkStatusContext.js`, `src/components/ui/OfflineBanner.tsx`,
+`src/components/ui/OfflineActionNote.tsx`, `src/services/locationDispatch.ts` (offline GPS buffer)
+
+> There is no full-screen offline page any more (`OfflineScreen` was deleted 2026-08). Going
+> offline shows `OfflineBanner` and disables actions that need the server; the navigators stay
+> mounted.
 
 ## What this doc must cover
 

@@ -6,7 +6,7 @@
 ## Step-by-step
 1. `renderHook` with QueryClient + AuthProvider wrapper (shared util in `src/test/`).
 2. useLogin success saves auth; **non-driver rejected (role-gate) without saving**; error
-   surfaces AppError. useRegister + useLogout (clears cache).
+   surfaces AppError. useLogout (clears cache). (useRegister was removed 2026-12-22.)
 3. `npm run test:unit`.
 
 ## Completion test

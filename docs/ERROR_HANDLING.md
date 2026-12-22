@@ -1,7 +1,7 @@
 # Driver App — Error Handling & UX
 
 > How the app behaves on failure/empty/offline, plus driver-specific location/permission
-> states. Cited by UI + error TODOs. Principle: the driver always sees a clear, professional
+> states. Principle: the driver always sees a clear, professional
 > state — and the **tracking status is never ambiguous** (a driver must always know if the
 > backend is receiving their location).
 
@@ -13,7 +13,7 @@ export type AppErrorKind =
   | 'permission'   // location permission denied / services off
   | 'tracking';    // start/stop tracking ack failed, socket not connected
 ```
-- `AppError.fromHttp(status, body)` copies `code`/`message`/`fields` (fixes today's loss).
+- `AppError.fromHttp(status, body)` copies `code`/`message`/`fields` from the server body.
 - `normalizeError`, `isOfflineError`, `userMessage` as in user-app; `userMessage` maps known
   server `code`s + the two new kinds to friendly, actionable copy.
 
@@ -21,12 +21,15 @@ export type AppErrorKind =
 Loading → skeleton/`LoadingScreen`; Empty → `EmptyState`; Error → `ErrorState` + Retry;
 Offline → `OfflineBanner` + cached data. Reviewers reject screens handling only loading+success.
 
-## Components to build (`components/ui/`)
-- `InlineError` — under form fields (login, bus registration, route form).
+## Components (`components/ui/` unless noted)
+- `InlineError` — under form fields (login).
 - `ErrorState` — full/compact error block with Retry (uses `userMessage`).
-- `OfflineBanner` — driven by `subscribeBackendStatus`.
-- `ErrorBoundary` — navigator-root crash fallback + Reload.
-- Keep `OfflineScreen` for the cold-start-no-cache case.
+- `OfflineBanner` — reads the three-way network state (`online` / `degraded` / `offline`).
+- `OfflineActionNote` — amber note under an action that is disabled while offline.
+- `components/ErrorBoundary.tsx` — app-root crash fallback + Reload.
+- `components/PermissionDeniedState.tsx` — location permission denied, with Open Settings.
+- There is no full-screen offline page: the navigators stay mounted offline (`OfflineScreen`
+  was deleted 2026-08-23).
 
 ## Driver-specific states
 - **Tracking status indicator** (dashboard): clearly show `idle / starting / tracking /
@@ -43,12 +46,12 @@ Client validation first (`InlineError`); server `fields` → per-field inline; t
 form-level `ErrorState compact`. Submit buttons use mutation `isPending`.
 
 ## Global safety net
-`ErrorBoundary` at root; toast utility for mutation success/failure (bus registered, route
-created, "couldn't start tracking — retry").
+`ErrorBoundary` wraps the navigator in `App.js`. There is no toast utility; screens show
+results inline.
 
 ## Logging hygiene (production)
-Today both `AuthContext` and `socket.js` log via `console.log` (incl. socket state, ids).
-Gate behind `__DEV__` via `lib/logger.ts`; **never log token material**.
+Gate `console.*` behind `__DEV__`; **never log token material**. `socket.ts` is gated; one
+ungated `console.log` remains at the start of `AuthContext`'s init effect (no token in it).
 
 ## Definition of done
 - Every query-backed screen renders all four states.

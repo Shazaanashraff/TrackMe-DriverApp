@@ -1,8 +1,8 @@
 # Driver App — Location Tracking (the hero feature)
 
 > The driver app exists to broadcast accurate, reliable GPS to the backend so passengers see
-> live buses. This doc is the design for that path. Cited by the tracking, socket, and
-> Phase 7 location TODOs. Reliability + battery + offline tolerance are production-critical.
+> live buses. This doc is the design for that path. Reliability + battery + offline tolerance
+> are production-critical.
 
 ## Current state (verified)
 - `useLocationBroadcast` watches position (~3s / 3m) while a shift is active and feeds every fix
@@ -10,7 +10,7 @@
 - `useBackgroundTracking` promotes the shift to OS-managed background updates once the driver
   grants background permission; the foreground watcher stands down while that is running, since
   both feed the same dispatcher.
-- `startTracking(vehicleId, startedAt?)` / `stopTracking(vehicleId)` emit `driver:start-tracking` /
+- `startTracking(vehicleId, startedAt?, direction?)` / `stopTracking(vehicleId)` emit `driver:start-tracking` /
   `driver:stop-tracking`; **both ack paths are timeout-bounded** — an unanswered start used to
   leave the GO button spinning forever with no way to retry.
 - **Pressing GO with no connection no longer fails.** `startTracking` resolves
@@ -53,19 +53,21 @@
   a fresh reconnect cancels the pending retry, and a fresh reconnect starts back at 2 s.
 - Backend contract for all of the above: `backend/docs/modules/REALTIME.md`.
 
-## Target architecture (three pieces)
+## Architecture (three pieces)
 
 ### 1. `services/socket.ts` (typed transport)
-Keep the existing exports, typed: `connectSocket(token)`, `emitLocation(payload, ack?)`,
-`startTracking(busId): Promise<Ack>`, `stopTracking(busId)`, `onConnectionStateChange`,
-`disconnectSocket`. No React. No business logic.
+Typed exports: `connectSocket(token)`, `emitLocation(vehicleId, routeId, lat, lng, ack?, heading?, timestamp?)`,
+`startTracking(vehicleId, startedAt?, direction?): Promise<TrackingAck>`, `stopTracking(vehicleId)`,
+`onConnectionStateChange`, `disconnectSocket`, `setSocketTokenRefresher`. No React. No business
+logic. (The old `notificationService` listeners for booking/route/payment events were removed
+2026-12-22: the backend never sends those events to drivers.)
 
 ### 2. `hooks/useTrackingSession.ts` (lifecycle)
 Owns the **session**: start → broadcasting → stop.
-- `start()` → `startTracking(busId)`; on ack success set state `tracking`; on a **connectivity**
+- `start()` → `startTracking(vehicleId, …)`; on ack success set state `tracking`; on a **connectivity**
   failure (`ack.offline`) set state `pending`; on a server refusal surface an `AppError`
   (kind `tracking`) and set state `error`.
-- `stop()` → `stopTracking(busId)` → state `idle`. From `pending` it short-circuits straight to
+- `stop()` → `stopTracking(vehicleId)` → state `idle`. From `pending` it short-circuits straight to
   `idle` (nothing reached the server to stop).
 - Tracks `status: 'idle' | 'starting' | 'tracking' | 'pending' | 'error'`, derived from socket
   connection state + acks.
@@ -82,7 +84,7 @@ Owns position acquisition + emit, active while `useTrackingSession` is `tracking
   drop oldest) and **replay** on reconnect so the server gets a continuous-ish trail.
 - Cleanup: remove the watcher on stop/unmount; never leak a background watcher.
 
-The dashboard composes: `useMyBusQuery` (which bus) → `useTrackingSession` → while tracking,
+The dashboard composes: `useMyVehicleQuery` (which vehicle) → `useTrackingSession` → while tracking,
 `useLocationBroadcast`.
 
 ## Battery & accuracy policy (Phase 7: 071)
@@ -158,10 +160,10 @@ While tracking foreground-only (background declined or not yet granted), the das
 background location.** Everything else about the shift is exercised in Jest with the OS APIs
 mocked.
 
-## Offline buffer (Phase 7: 073)
-- Ring buffer (e.g. last 500 fixes) in memory + optional AsyncStorage spill.
-- On reconnect, replay in order with timestamps; backend dedupes by timestamp.
-- Surface a small "buffering offline — N fixes queued" indicator.
+## Offline buffer (Phase 7: 073) — IMPLEMENTED
+- `services/locationDispatch.ts` keeps the last `MAX_BUFFER_SIZE` (50) fixes, persisted to
+  AsyncStorage (`driver_location_buffer`) so a headless relaunch can restore them.
+- On reconnect it replays them in order with their timestamps; the backend dedupes by timestamp.
 
 ## Offline go-on-duty (Offline & Caching Audit, chunk 1)
 Pressing GO with no connection used to dead-end at `Alert("Couldn't go on duty",
@@ -227,9 +229,10 @@ Now:
 - `useLocationBroadcast`: permission branches; throttle limits emit frequency (fake timers);
   min-distance skip; offline buffer queues + replays on reconnect; watcher removed on stop.
 - `locationUtils`: distance, throttle, coord validation (pure).
-- Integration (`055`): socket emit contract — `driver:location`/`start`/`stop` payload shapes
-  + ack handling + reconnect replay.
-- E2E (`062`, `063`, `068`): start/stop tracking, permission-denied, offline→reconnect.
+- Integration (`__integration__/tracking.int.test.tsx`, `shift-lifecycle.int.test.tsx`): socket
+  emit contract — `driver:location`/`start`/`stop` payload shapes + ack handling + reconnect replay.
+- E2E: not written yet (todos 062, 063, 067: start/stop tracking, permission-denied,
+  offline→reconnect). Today's Maestro flows are `smoke`, `qr-scan` and `on-board-roster`.
 
 ## Definition of done
 - No location/socket logic remains inside screens (all in services/hooks).

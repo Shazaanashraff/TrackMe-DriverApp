@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { qk } from '../../lib/queryKeys';
 import api from '../../services/api';
@@ -22,22 +22,5 @@ export function useMyVehicleQuery() {
     // while correcting it from the server.
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
-  });
-}
-
-export function useUpdateVehicle() {
-  const { token } = useAuth() as AuthCtx;
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      vehicleId,
-      updateData,
-    }: {
-      vehicleId: string;
-      updateData: Record<string, unknown>;
-    }) => api.updateVehicle(token!, vehicleId, updateData),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: qk.myVehicle() });
-    },
   });
 }

@@ -21,17 +21,17 @@ otherwise rot. If you skip a step, the pre-push check will remind you.
 
 ## 1. Build in the standard direction
 
-Always **screen → hook → api → client**, never the other way, and never add a second axios
-instance:
+Always **screen → hook → api fn → transport**, never the other way, and never add a second
+fetch wrapper:
 
 | Layer | Where | Rule |
 |---|---|---|
 | Screen | `src/screens/*` | Thin: validation + navigation only. No fetch logic. |
 | Feature UI | `src/features/<domain>/*` | Presentational + local interaction. |
 | Hook | `src/hooks/<domain>/*` | TanStack Query. Own the query key (`qk.*`), cache policy, invalidations. Gate with `enabled: !!token` when it needs auth. |
-| API fn | `src/services/api/*.ts` | One thin function per endpoint. **No token param** — `client.ts` attaches it. Public endpoints pass `{ skipAuth: true }`. |
-| Transport | `src/services/api/client.ts` | Don't touch unless you're changing auth/refresh (then read [`../AUTH.md`](../modules/AUTH.md) first). |
-| Realtime | `src/services/socket.js` | Bus updates only; bridge into cache per [`../DATA_LAYER.md`](../DATA_LAYER.md). |
+| API fn | `src/services/api/*.ts` | One thin function per endpoint, exported through `api/index.ts`. Protected endpoints take `token` and use `authHeaders(token)`; hooks call them through `AuthContext.authenticatedRequest` (401 → refresh → retry) or with `useAuth().token`. Public endpoints send no auth header. |
+| Transport | `src/services/api/transport.ts` | `requestJson`: timeout, size guard, error normalization. Don't touch unless you're changing that (and read [`../modules/AUTH.md`](../modules/AUTH.md) before changing auth/refresh in `AuthContext`). |
+| Realtime | `src/services/socket.ts` | Location broadcast + duty events (read [`../LOCATION_TRACKING.md`](../LOCATION_TRACKING.md) first). Rider messaging has its own bridge in `features/communications/`. |
 
 - Reuse `components/ui/*` primitives; don't reinvent inputs/buttons/rows.
 - Respect [`../ERROR_HANDLING.md`](../ERROR_HANDLING.md): loading / empty / error / offline are
@@ -70,7 +70,7 @@ npm run test:e2e:dry     # or run the affected Maestro flow
 ---
 
 ### Definition of done
-- [ ] Feature works, built screen→hook→api→client, no second axios instance.
+- [ ] Feature works, built screen→hook→api fn→transport, no second fetch wrapper.
 - [ ] Four UI states handled (loading/empty/error/offline).
 - [ ] Unit + integration + (E2E if a journey changed) tests added and green.
 - [ ] `TESTING_GUIDE.md` row added/updated.

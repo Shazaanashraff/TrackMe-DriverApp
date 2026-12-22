@@ -145,7 +145,6 @@ Respect reduce-motion: check `AccessibilityInfo.isReduceMotionEnabled()` and ski
 | `Input` (restyles `FormInput`) | h 52, radius 8, bg `surface.field`, no border until focus (`signal[500]` 1.5), label above in `label` medium, error text `danger.text` below; keep props (`label`, `icon`, `error`, TextInput passthrough) |
 | `ScreenHeader` | transparent bg, back chevron in 44dp target, h1 title left-aligned (not centered — friendlier, matches user-app) |
 | `ListRow` | h ≥ 56, icon in 36dp `signal[50]` rounded-8 badge, body text, optional value label, chevron `text.muted`; hairline separator between rows inside a Card |
-| `InfoRow` | label `label` secondary left, value `body` ink right, hairline bottom |
 | `StatusPill` | radius 999, caption-medium; variants: neutral (field bg / secondary text), live (success bg/text), warn (warning bg/text), danger (danger bg/text) |
 | `EmptyState` | centered 48dp icon in `signal[50]` circle, h2 title, label secondary subtitle, optional Button |
 | `Skeleton` | `surface.field` blocks, 800ms opacity loop — replaces full-screen spinners on list screens |
@@ -164,11 +163,12 @@ Respect reduce-motion: check `AccessibilityInfo.isReduceMotionEnabled()` and ski
   screen, so the headline now owns its line.
 - Row 3 (12 above, vertically centred): left — sub-line `label` `signal[300]` with an 8dp
   `LiveDot`; right — `GoButton`.
-- Row 4 (20 above, only while live): three `StatChip`s.
+- Row 4 (20 above, only while live): a stats strip inside the hero — TIME · UPDATES (or UNSENT
+  while fixes are buffered) · GPS. (It replaced the three separate `StatChip`s, which were deleted.)
 - States: off duty · live · reconnecting (headline "Reconnecting…", dot `duty.warn`, GoButton
   shows END, disabled=false) · permission denied (sub-line swaps for "Location is off" + a
-  secondary Button "Allow location") · no bus (GoButton disabled at 40% opacity, sub-line
-  "Register your bus to go live").
+  secondary Button "Allow location") · no vehicle (GoButton disabled at 40% opacity, sub-line
+  "No vehicle assigned yet").
 
 **`GoButton`**
 - 112dp circle (was 86dp until 2026-08-07; going on duty is the one thing the app exists to
@@ -178,15 +178,16 @@ Respect reduce-motion: check `AccessibilityInfo.isReduceMotionEnabled()` and ski
   stop icon, no pulse. Disabled: bg `ink.raised`, ring `ink.line`, 40% content opacity.
 - Press = scale 0.96 over `fastMs`. Tapping END opens `ConfirmSheet` (never ends instantly).
 
-**`StatChip`**
-- bg `ink.raised`, radius 10, padding 10×12. Value `h2`-sized white medium; label `overline`
-  `signal[300]`. The three chips (locked): **time online** (local timer since start), **updates
-  sent** (count of emitted fixes), **GPS** ("Good/Weak" from last fix accuracy: ≤25 m Good).
+**Stats strip** (inside `DutyHero`; the separate `StatChip` component was removed)
+- Values `body` white medium; labels `overline` `signal[300]`. Items: **TIME** (local timer since
+  start), **UPDATES** (count of emitted fixes; shows **UNSENT** with the buffered count instead
+  while offline), **GPS** ("Good/Weak" from last fix accuracy: ≤25 m Good).
 
 **`VehicleCard`**
 - White Card. 42dp bus icon badge (`signal[50]` bg, `signal[500]` icon), bus name `body` medium,
-  sub-line `label` muted "{reg} · {seats} seats{ · route}". Tap → BusRegistration. No bus →
-  EmptyState variant: "No bus yet" / "Add your bus so riders can find it" / Button "Add my bus".
+  sub-line `label` muted with the route name when there is one. Not pressable: drivers cannot
+  add or edit vehicles (managers assign them). No vehicle → "No vehicle yet" / "Ask your manager
+  to assign one", no button.
 
 **`ConfirmSheet`** — generalizes `LogoutModal`.
 - Bottom sheet: white, radius-16 top corners, `elevation.sheet`, h2 title, label secondary body,
@@ -194,18 +195,17 @@ Respect reduce-motion: check `AccessibilityInfo.isReduceMotionEnabled()` and ski
   ("End this journey?" / "Riders will stop seeing your bus.") and Log out.
 
 **`TabBar`** (react-navigation bottom tabs styling)
-- bg white, top hairline, height 64 + safe area. 4 items: icon 24 + caption label.
-  Active = `signal[500]` icon + label medium; inactive = `text.muted`. No badges except
-  Earnings (dot when an unpaid payout exists — optional, phase 5).
+- bg white, top hairline, height 64 + safe area. 3 items (Home, Riders, Profile): icon 24 +
+  caption label. Active = `signal[500]` icon + label medium; inactive = `text.muted`. No badges.
 
 ---
 
 ## 7. Layout patterns
 
-- **Tab screens** (Home, Earnings, Trips, Profile): no back button. Home starts with DutyHero;
-  the other three start with an h1 title block on the page background (title + one-line `label`
+- **Tab screens** (Home, Riders, Profile): no back button. Home starts with DutyHero;
+  the other two start with an h1 title block on the page background (title + one-line `label`
   secondary subtitle), 20 gutter.
-- **Pushed screens** (Bus registration, My routes): `ScreenHeader` with back chevron.
+- **Pushed screens** (QR scanner, Boarding roster, Rider profile): `ScreenHeader` with back chevron.
 - **Lists**: FlatList of white Cards, 12 gap, pull-to-refresh tinted `signal[500]`.
   First load = 3 Skeleton cards, never a full-screen spinner inside a tab.
 - **Forms**: one Card per logical group, inputs stacked 16 apart, single primary Button pinned

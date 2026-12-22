@@ -16,7 +16,7 @@ row. [`../QA_UPDATE_TRIGGERS.md`](../QA_UPDATE_TRIGGERS.md) says exactly what tr
 | a pure helper / lib fn (`helpers/*`, `lib/*`) | **unit** test |
 | a hook's query key, cache policy, or invalidation (`hooks/*`) | **unit** test (renderHook) |
 | a component's render/interaction (`components/*`, `features/*`) | **unit** render test |
-| an api/socket **contract** (`services/api/*`, `services/socket.js`) | **integration** test |
+| an api/socket **contract** (`services/api/*`, `services/socket.ts`) | **integration** test |
 | a user **journey** (auth, browse, join private route, track, notify) | **E2E (Maestro)** |
 
 ---
@@ -43,7 +43,6 @@ row. [`../QA_UPDATE_TRIGGERS.md`](../QA_UPDATE_TRIGGERS.md) says exactly what tr
   npm run test:e2e        # maestro test .maestro
   npm run test:e2e:dry    # validate flows without a device
   ```
-- There is also a Playwright web pass: `npm run test:e2e:web`.
 - Add a flow for any new/changed journey. A missing E2E flow is how a UI entry point gets
   dropped silently in a reskin — it happened in `user-app` and cost a shipped feature.
 
