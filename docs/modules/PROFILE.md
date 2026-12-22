@@ -22,6 +22,13 @@ here — that is the change protocol, not optional extra work.
   socket event and reloads the vehicle and the enrollment key, so a manager's change shows
   without signing in again.
 
+- **Enrollment key storage (2026-12-22):** the key is never written to the phone. Its query
+  (`qk.myEnrollmentKey()`, prefix `enrollment-key`) is left out of the persisted query cache and
+  kept in memory for the signed-in session only. Offline, the card still shows a key loaded
+  earlier in the same session; after an app restart while offline it shows the retry state
+  until the app reaches the server. Logout clears it. See
+  [`../DATA_LAYER.md`](../DATA_LAYER.md#offline-persistence).
+
 ## What this doc must cover
 
 Template section order: Purpose · Key files (one job each) · Data flow · Contracts (API/socket/

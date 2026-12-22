@@ -22,6 +22,20 @@ Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASI
 
 ---
 
+## 2026-12-22 — Stop saving the enrollment key to the phone
+- **Branch:** claude/project-thread-2yu7g9
+- **Modules touched:** [PROFILE.md](modules/PROFILE.md), [DATA_LAYER.md](DATA_LAYER.md)
+- **What changed:**
+  - The vehicle enrollment key is no longer written to the phone's storage. Its query key moved from `['me', 'enrollment-key']` (under the persisted `me` prefix) to `['enrollment-key', 'mine']`, which is not persisted. Other `me` data still persists as before.
+  - The key is kept in memory for the whole signed-in session (`gcTime: Infinity`), so a driver who loaded it once can still show it offline. After an app restart while offline it is unavailable until the app is back online.
+  - The persist filter refuses any query key containing `enrollment-key`, which also clears the copy older builds saved.
+  - The `useMyEnrollmentKeyQuery` comment now describes what the code actually does.
+- **Why:** follow-up from the cleanup entry below: the comment claimed the key stayed out of the persisted cache, but `me` is in `PERSIST_PREFIXES`.
+- **Contract impact:** none.
+- **Tests:** `app/__tests__/queryClient.test.tsx` (key, and the old me-prefixed key, rejected by the dehydrate filter; real dehydrate keeps `me`/`vehicle` and drops the key), `hooks/auth/__tests__/auth.test.ts` (key stays in memory after unmount).
+- **Docs updated:** DATA_LAYER.md (offline persistence, query keys, caching table), PROFILE.md, TESTING_GUIDE rows.
+- **Follow-ups / known issues:** none. The persist filter also refuses any key containing `enrollment-key`, so the copy an older build saved under `['me', 'enrollment-key']` is dropped the first time this build rewrites the stored cache (on the first cache change after launch).
+
 ## 2026-12-22 — Stale docs and legacy code cleanup
 - **Branch:** claude/project-thread-2yu7g9
 - **Modules touched:** [PROFILE.md](modules/PROFILE.md), [DASHBOARD.md](modules/DASHBOARD.md), [OFFLINE_STATUS.md](modules/OFFLINE_STATUS.md), [BUS_REGISTRATION.md](modules/BUS_REGISTRATION.md), [LOCATION_TRACKING.md](LOCATION_TRACKING.md) (socket listeners only)
