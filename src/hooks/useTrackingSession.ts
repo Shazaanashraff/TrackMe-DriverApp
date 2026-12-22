@@ -33,7 +33,12 @@ export interface UseTrackingSessionResult {
   // `direction` is the journey the driver chose (PICKUP or DROP); omitted for a single-route vehicle.
   start: (vehicleId: string, direction?: string) => Promise<void>;
   stop: (vehicleId: string) => Promise<void>;
+  // The server refused this shift for good (assignment changed, vehicle taken
+  // away): end it locally and say why. Safe to call when already idle.
+  endByServer: (message?: string) => void;
 }
+
+export const SHIFT_ENDED_MESSAGE = 'Your vehicle assignment changed, so this journey has ended. Check Home for your current vehicle.';
 
 export function useTrackingSession(): UseTrackingSessionResult {
   const [status, setStatus] = useState<TrackingStatus>('idle');
@@ -55,6 +60,18 @@ export function useTrackingSession(): UseTrackingSessionResult {
     statusRef.current = status;
   }, [status]);
 
+  const endByServer = useCallback((message?: string) => {
+    if (statusRef.current !== 'tracking' && statusRef.current !== 'pending') return;
+    clearTimer(reannounceTimerRef);
+    activeVehicleIdRef.current = null;
+    directionRef.current = null;
+    pendingSinceRef.current = null;
+    setIsReconnecting(false);
+    statusRef.current = 'error';
+    setStatus('error');
+    setError(new AppError('shift-ended', message || SHIFT_ENDED_MESSAGE));
+  }, []);
+
   useEffect(() => {
     // Re-announce a live shift after a reconnect. The backend may have restarted
     // while this screen stayed mounted; its in-memory live registry is then empty
@@ -72,6 +89,12 @@ export function useTrackingSession(): UseTrackingSessionResult {
           reannounceDelayRef.current = REANNOUNCE_BASE_MS;
           setIsReconnecting(false);
           setError(undefined);
+          return;
+        }
+        if (!ack.offline && !isRetryableRefusal(ack)) {
+          // The server will refuse this shift every time (e.g. the vehicle was
+          // given to someone else). End it instead of "Reconnecting…" forever.
+          endByServer(ack.error);
           return;
         }
         setIsReconnecting(true);
@@ -230,5 +253,5 @@ export function useTrackingSession(): UseTrackingSessionResult {
     }
   }, []);
 
-  return { status, error, isReconnecting, start, stop };
+  return { status, error, isReconnecting, start, stop, endByServer };
 }

@@ -4,6 +4,7 @@ import { theme } from '../../theme';
 import AppText from '../../components/ui/AppText';
 import PermissionDeniedState from '../../components/PermissionDeniedState';
 import GoButton from './GoButton';
+import FadeInItem from '../../components/ui/FadeInItem';
 import { deriveDutyHeroState, gpsQualityLabel } from './dutyHeroState';
 import { formatElapsed } from '../../helpers/geo';
 import { TrackingStatus } from '../../hooks/useTrackingSession';
@@ -126,7 +127,8 @@ export default function DutyHero({
     state.dot === 'on' ? theme.color.duty.on : state.dot === 'warn' ? theme.color.duty.warn : theme.color.duty.off;
 
   const timeOnline = startedAt != null ? formatElapsed(now - startedAt) : '00:00';
-  const gps = gpsQualityLabel(lastFix?.accuracy);
+  // Before the first fix there is no signal to judge, so show a dash, not "Weak".
+  const gps = lastFix ? gpsQualityLabel(lastFix.accuracy) : '—';
 
   return (
     <View style={styles.hero}>
@@ -159,9 +161,13 @@ export default function DutyHero({
           <View style={styles.statusPill}>
             <LiveDot color={dotColor} pulsing={state.dot === 'on'} />
             {!state.showAllowLocation ? (
-              <AppText variant="caption" color={theme.color.primary[300]} style={styles.sublineText} numberOfLines={1}>
-                {state.subline}
-              </AppText>
+              // Re-keyed on every change, so a new status fades in instead of
+              // swapping in place.
+              <FadeInItem key={state.subline} style={styles.sublineWrap}>
+                <AppText variant="caption" color={theme.color.primary[300]} style={styles.sublineText} numberOfLines={1}>
+                  {state.subline}
+                </AppText>
+              </FadeInItem>
             ) : null}
           </View>
           {state.showAllowLocation ? (
@@ -183,6 +189,7 @@ export default function DutyHero({
 
       {/* Sleek unified stats HUD strip */}
       {onDuty ? (
+        <FadeInItem>
         <View style={styles.hudStrip}>
           <View style={styles.hudItem}>
             <AppText variant="overline" color={theme.color.primary[300]}>TIME</AppText>
@@ -206,12 +213,16 @@ export default function DutyHero({
             <AppText variant="body" onInk weight="medium">{gps}</AppText>
           </View>
         </View>
+        </FadeInItem>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  sublineWrap: {
+    flexShrink: 1,
+  },
   hero: {
     backgroundColor: theme.color.ink.base,
     borderRadius: 24,

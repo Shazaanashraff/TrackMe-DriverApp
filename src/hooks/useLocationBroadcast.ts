@@ -97,6 +97,7 @@ export function useLocationBroadcast({
         distanceInterval: 3,
       },
       (location: {
+        timestamp?: number;
         coords: {
           latitude: number;
           longitude: number;
@@ -108,7 +109,11 @@ export function useLocationBroadcast({
         handleFix({
           lat: location.coords.latitude,
           lng: location.coords.longitude,
-          timestamp: Date.now(),
+          // When the fix was taken, not when JS got round to it, so a late
+          // delivery can't make an older position look newer.
+          timestamp: typeof location.timestamp === 'number' && Number.isFinite(location.timestamp)
+            ? location.timestamp
+            : Date.now(),
           accuracy: location.coords.accuracy,
           heading: usableHeading(location.coords),
           speed: usableSpeed(location.coords),

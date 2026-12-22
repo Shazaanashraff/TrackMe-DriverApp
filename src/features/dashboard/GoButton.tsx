@@ -6,6 +6,7 @@ import { theme } from '../../theme';
 // Going on duty is the single thing this app exists to do, so the control gets
 // real presence, but scaled to fit elegantly within a stacked bento layout.
 const SIZE = 88;
+const LIVE_BREATH_MS = 1200;
 
 type Props = {
   isLive: boolean;
@@ -18,6 +19,31 @@ export default function GoButton({ isLive, disabled = false, busy = false, onPre
   const [scale] = useState(() => new Animated.Value(1));
   const [pulseScale] = useState(() => new Animated.Value(1));
   const [pulseOpacity] = useState(() => new Animated.Value(0.5));
+  // While live, a slow, faint red "breathing" ring says the van is on air.
+  const [breath] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (!isLive || disabled) {
+      breath.setValue(0);
+      return undefined;
+    }
+    let isMounted = true;
+    let loop: Animated.CompositeAnimation | null = null;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduceMotion) => {
+      if (!isMounted || reduceMotion) return;
+      loop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(breath, { toValue: 1, duration: LIVE_BREATH_MS, useNativeDriver: true }),
+          Animated.timing(breath, { toValue: 0, duration: LIVE_BREATH_MS, useNativeDriver: true }),
+        ])
+      );
+      loop.start();
+    });
+    return () => {
+      isMounted = false;
+      loop?.stop();
+    };
+  }, [isLive, disabled, breath]);
 
   useEffect(() => {
     if (isLive || disabled) {
@@ -68,6 +94,20 @@ export default function GoButton({ isLive, disabled = false, busy = false, onPre
           style={[styles.pulseRing, { opacity: pulseOpacity, transform: [{ scale: pulseScale }] }]}
         />
       ) : null}
+      {isLive && !disabled ? (
+        <Animated.View
+          pointerEvents="none"
+          testID="go-button-live-ring"
+          style={[
+            styles.pulseRing,
+            styles.liveRing,
+            {
+              opacity: breath.interpolate({ inputRange: [0, 1], outputRange: [0.12, 0.3] }),
+              transform: [{ scale: breath.interpolate({ inputRange: [0, 1], outputRange: [1.04, 1.18] }) }],
+            },
+          ]}
+        />
+      ) : null}
       <Animated.View style={{ transform: [{ scale }] }}>
         <Pressable
           onPress={onPress}
@@ -102,6 +142,9 @@ const styles = StyleSheet.create({
     height: SIZE,
     borderRadius: SIZE / 2,
     backgroundColor: theme.color.primary[500],
+  },
+  liveRing: {
+    backgroundColor: theme.color.duty.stop,
   },
   button: {
     width: SIZE,

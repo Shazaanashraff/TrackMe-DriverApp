@@ -22,6 +22,21 @@ Feeds [`CHANGELOG.md`](../CHANGELOG.md) at release time — see [`guides/RELEASI
 
 ---
 
+## 2026-12-22 — Driver walk-through: lost rides, stuck shifts, scan feedback and micro animations
+- **Branch:** claude/project-thread-x2nlcr
+- **Modules touched:** [LOCATION_TRACKING](LOCATION_TRACKING.md), [DASHBOARD](modules/DASHBOARD.md), [BOARDING](modules/BOARDING.md), [ROUTE_MANAGEMENT](modules/ROUTE_MANAGEMENT.md), [COMMUNICATIONS](modules/COMMUNICATIONS.md)
+- **What changed:**
+  - Recorded custom-route rides, the on-board roster, route details, the enrollment key and journey set-up now go through `authenticatedRequest` (`useAuthedRequest`), so a 15-minute token expiry no longer drops a ride or hides the On board card and the Scan rider QR row. A ride refused with 401 stays queued.
+  - A vehicle the manager took away disappears (404 reads as no vehicle) instead of staying cached with GO pressable.
+  - A shift the server refuses for good (assignment changed, vehicle gone) ends with a "Journey ended" alert instead of "Connection unstable" / "Reconnecting…" forever; GPS accuracy is sent with each fix; the foreground fix uses the GPS time.
+  - Scanning a rider who isn't enrolled says so (it said QR was off); Home has the offline banner and pull-to-refresh; the vehicle card shows the route's name; "Alighted" and the Public pill are grey; the GPS chip shows "—" before the first fix; Scan rider QR uses an outline scan icon and On board its own icon.
+  - Micro animations: press scale on buttons, rows and actions (`PressableScale`, also fixes no press feedback on secondary/danger buttons); a slow red breathing ring on END while live; the duty status line and stats strip fade in; scan result banner rises with a popping tick or alert icon, a coloured viewfinder and a short buzz; rider and roster lists ease in. All respect Reduce Motion (`useReduceMotion`).
+- **Why:** shazaan asked for a user's-eye review of the driver workflows plus micro animations.
+- **Contract impact:** `driver:location` now includes `accuracy` (already in backend REALTIME.md); backend keeps the running session on a reconnect re-announce (backend docs updated in the same session).
+- **Tests:** useAuthedRequest (new), vehicle, routeRecorder, locationDispatch, useTrackingSession, useLocationBroadcast, useBoardingScan, ScanFeedbackBanner (new), DutyHero, dutyHeroState, DriverDashboard.
+- **Docs updated:** LOCATION_TRACKING.md, TESTING_GUIDE rows.
+- **Follow-ups / known issues:** after an app restart mid-shift the background location service can keep running while Home shows off duty; background tracking can't refresh an expired token when the app was closed; logging out mid-shift doesn't end the journey first.
+
 ## 2026-12-22 — Stop saving the enrollment key to the phone
 - **Branch:** claude/project-thread-2yu7g9
 - **Modules touched:** [PROFILE.md](modules/PROFILE.md), [DATA_LAYER.md](DATA_LAYER.md)

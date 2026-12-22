@@ -33,6 +33,14 @@ export interface TrackingTarget {
 type FixListener = (fix: LocationFix) => void;
 type BufferListener = (count: number) => void;
 type LostConnectionListener = (lost: boolean) => void;
+type ShiftRefusedListener = (refusal: { code: string; message: string }) => void;
+
+// Codes the server repeats for every fix of this shift: re-sending would only be
+// refused again. These end the shift locally instead of filling the buffer and
+// showing "Connection unstable" forever.
+const SHIFT_ENDING_CODES = new Set(['ASSIGNMENT_CHANGED', 'SHUTTLE_UNAVAILABLE', 'VEHICLE_NOT_FOUND', 'FORBIDDEN_ROLE']);
+// A fix the server says is bad (out-of-range coordinates): drop it, keep going.
+const DROP_FIX_CODES = new Set(['INVALID_COORDS', 'INVALID_INPUT']);
 
 let target: TrackingTarget | null = null;
 let lastEmitted: LocationFix | null = null;
@@ -40,6 +48,8 @@ let buffer: LocationFix[] = [];
 let fixListeners: FixListener[] = [];
 let bufferListeners: BufferListener[] = [];
 let lostConnectionListeners: LostConnectionListener[] = [];
+let shiftRefusedListeners: ShiftRefusedListener[] = [];
+let shiftRefused = false;
 let rejectionStreak = 0;
 let lostConnection = false;
 let replayUnsubscribe: (() => void) | null = null;
@@ -120,6 +130,34 @@ function noteAckOutcome(nacked: boolean) {
   if (rejectionStreak >= REJECTION_STREAK_THRESHOLD) setLostConnection(true);
 }
 
+/**
+ * Subscribe to "the server ended this shift" (assignment changed, shuttle no
+ * longer ready, vehicle taken away). Fires once per shift. Returns unsubscribe.
+ */
+export function onShiftRefused(cb: ShiftRefusedListener): () => void {
+  shiftRefusedListeners.push(cb);
+  return () => {
+    shiftRefusedListeners = shiftRefusedListeners.filter((l) => l !== cb);
+  };
+}
+
+function refusalCode(response: unknown): string {
+  const code = (response as { code?: unknown } | null)?.code;
+  return typeof code === 'string' ? code : '';
+}
+
+function notifyShiftRefused(code: string, message: string) {
+  if (shiftRefused) return;
+  shiftRefused = true;
+  shiftRefusedListeners.forEach((cb) => {
+    try {
+      cb({ code, message });
+    } catch {
+      /* see notifyBuffer */
+    }
+  });
+}
+
 function isNackResponse(response: unknown): boolean {
   return (
     !!response &&
@@ -144,12 +182,20 @@ function emitFix(fix: LocationFix) {
     fix.lng,
     (response: unknown) => {
       const nacked = isNackResponse(response);
+      const code = nacked ? refusalCode(response) : '';
+      if (SHIFT_ENDING_CODES.has(code)) {
+        const message = (response as { error?: unknown }).error;
+        notifyShiftRefused(code, typeof message === 'string' ? message : '');
+        return;
+      }
+      if (DROP_FIX_CODES.has(code)) return;
       if (nacked) pushToBuffer(fix);
       noteAckOutcome(nacked);
     },
     fix.heading,
     fix.timestamp,
-    fix.speed
+    fix.speed,
+    fix.accuracy
   );
 }
 
@@ -194,6 +240,7 @@ export function replayBuffer() {
 
 export async function setTrackingTarget(next: TrackingTarget | null) {
   target = next;
+  shiftRefused = false;
   if (!next) clearKeepalive();
   try {
     if (next) await AsyncStorage.setItem(TARGET_KEY, JSON.stringify(next));

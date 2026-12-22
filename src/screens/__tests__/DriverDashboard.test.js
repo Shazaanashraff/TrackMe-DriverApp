@@ -128,9 +128,12 @@ const mockSubscribeToBufferCount = jest.fn((cb) => {
   cb(mockBufferedCount);
   return () => {};
 });
+// The banner reads the network context, which these screen tests don't mount.
+jest.mock('../../components/ui/OfflineBanner', () => () => null);
 jest.mock('../../services/locationDispatch', () => ({
   getBufferedCount: (...args) => mockGetBufferedCount(...args),
   subscribeToBufferCount: (...args) => mockSubscribeToBufferCount(...args),
+  onShiftRefused: () => () => {},
 }));
 
 // OnBoardCard (Home "X / Y on board") owns its own roster query; stub it so this

@@ -4,6 +4,7 @@ import { queryClient } from '../../app/queryClient';
 import { qk } from '../../lib/queryKeys';
 import { AppError } from '../../lib/errors';
 import api from '../../services/api';
+import { useAuthedRequest } from '../useAuthedRequest';
 
 // AuthContext is JavaScript; cast to avoid TS inference of `{}` from createContext({}).
 type AuthCtx = {
@@ -30,9 +31,10 @@ type DriverUser = {
 // waiting for the driver to sign out and back in.
 export function useMeQuery() {
   const { token } = useAuth() as AuthCtx;
+  const call = useAuthedRequest();
   return useQuery({
     queryKey: qk.me(),
-    queryFn: () => api.getMe(token!),
+    queryFn: () => call(api.getMe),
     enabled: !!token,
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
@@ -51,9 +53,10 @@ export function useMeQuery() {
 // reaches the server again. Logout clears it with the rest of the cache.
 export function useMyEnrollmentKeyQuery() {
   const { token } = useAuth() as AuthCtx;
+  const call = useAuthedRequest();
   return useQuery({
     queryKey: qk.myEnrollmentKey(),
-    queryFn: () => api.getMyEnrollmentKey(token!),
+    queryFn: () => call(api.getMyEnrollmentKey),
     enabled: !!token,
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,

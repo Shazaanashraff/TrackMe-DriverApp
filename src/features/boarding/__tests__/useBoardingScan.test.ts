@@ -167,7 +167,21 @@ describe('useBoardingScan', () => {
     );
   });
 
-  it('maps a 404 vehicle-not-found error to a generic message', async () => {
+  it('says a rider is not enrolled instead of blaming QR settings', async () => {
+    mockSubmitBoardingScan.mockRejectedValueOnce(
+      new AppError('http', 'This rider is not enrolled with your shuttle', { status: 403 })
+    );
+
+    const { result } = renderHook(() => useBoardingScan('VEHICLE-1'));
+
+    await act(async () => {
+      await result.current.submitScan('qr-token-1');
+    });
+
+    expect(result.current.errorMessage).toMatch(/isn't enrolled with your shuttle/);
+  });
+
+  it('maps a 404 vehicle-not-found error to a plain vehicle message', async () => {
     mockSubmitBoardingScan.mockRejectedValueOnce(
       new AppError('http', 'Vehicle not found or not assigned to you', { status: 404 })
     );
@@ -179,7 +193,7 @@ describe('useBoardingScan', () => {
     });
 
     expect(result.current.status).toBe('error');
-    expect(result.current.errorMessage).toBe('Something went wrong. Please try again.');
+    expect(result.current.errorMessage).toMatch(/isn't assigned to you any more/);
   });
 
   it('queues the scan in AsyncStorage and increments pendingCount on a network failure', async () => {

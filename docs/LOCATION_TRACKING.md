@@ -128,6 +128,24 @@ The dashboard composes: `useMyVehicleQuery` (which vehicle) → `useTrackingSess
 - The 30s keepalive re-sends the last fix with `speed: 0` when it had one: it only fires when the
   vehicle has stood still for that long, so the old moving speed would be wrong.
 
+## Accuracy, refusals and session end (2026-12-22)
+- `emitLocation(..., heading, timestamp, speed, accuracy)` adds `accuracy` (metres) when it is a
+  number 0 or above. The backend already took it (`backend/docs/modules/REALTIME.md`) and uses it
+  to ignore poor fixes for stop arrivals and when deciding pickup or drop.
+- The foreground watcher stamps `location.timestamp` (when the fix was taken), falling back to
+  `Date.now()`.
+- `emitFix` reads the refusal `code`. `ASSIGNMENT_CHANGED`, `SHUTTLE_UNAVAILABLE`,
+  `VEHICLE_NOT_FOUND` and `FORBIDDEN_ROLE` are repeated for every fix, so they are not buffered:
+  `onShiftRefused` fires once per shift and `DriverDashboard` calls `session.endByServer()`, which
+  ends the shift locally with a "Journey ended" alert. `INVALID_COORDS` / `INVALID_INPUT` drop that
+  fix. Other refusals (no code, rate limit, server error, ack timeout) are buffered as before.
+- `useTrackingSession`'s reconnect re-announce ends the shift the same way on a refusal a retry
+  can't fix, instead of leaving "Reconnecting…" up for good. The error kind is `shift-ended`, so
+  the off-duty alert ("Couldn't confirm you're off duty") never fires for it.
+- The backend now keeps the running `sessionId` and `startedAt` when the same driver re-announces
+  the same journey within 10 minutes of its last fix, so a reconnect no longer resets stop-arrival
+  alerts or the shift clock.
+
 ## Fix timestamp (2026-10-19)
 - `emitLocation(..., heading, timestamp)` adds `timestamp` (epoch ms, when the fix was taken) to
   the `driver:location` payload when it is a finite number, and `emitFix` passes

@@ -4,8 +4,9 @@ export interface LocationFix {
   lat: number;
   lng: number;
   timestamp: number;
-  // Horizontal accuracy in meters, when the platform reports one. UI-only (e.g. the
-  // Signal Ink GPS stat chip) — never sent over the wire, never used by shouldEmit().
+  // Horizontal accuracy in meters, when the platform reports one. Shown on the GPS
+  // stat chip and sent with the fix (the backend uses it to ignore poor fixes for
+  // stop arrivals); never used by shouldEmit().
   accuracy?: number | null;
   // Direction of travel in degrees clockwise from north, or null when unknown.
   // Sent with the fix so rider and manager maps can turn the vehicle icon.

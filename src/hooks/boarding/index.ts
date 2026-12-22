@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { qk } from '../../lib/queryKeys';
 import api from '../../services/api';
+import { useAuthedRequest } from '../useAuthedRequest';
 
 const THIRTY_SECONDS = 30 * 1000;
 
@@ -42,9 +43,10 @@ function unwrap<T>(response: unknown): T {
 // invalidates this query on a successful scan (see useBoardingScan).
 export function useBoardingRosterQuery(vehicleId: string) {
   const { token } = useAuth() as AuthCtx;
+  const call = useAuthedRequest();
   return useQuery<BoardingRoster>({
     queryKey: qk.boardingRoster(vehicleId),
-    queryFn: async () => unwrap<BoardingRoster>(await api.getBoardingRoster(token!, { vehicleId })),
+    queryFn: async () => unwrap<BoardingRoster>(await call(api.getBoardingRoster, { vehicleId })),
     enabled: !!token && !!vehicleId,
     staleTime: THIRTY_SECONDS,
   });

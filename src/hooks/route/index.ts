@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { qk } from '../../lib/queryKeys';
 import api from '../../services/api';
+import { useAuthedRequest } from '../useAuthedRequest';
 
 const FIVE_MINUTES = 5 * 60 * 1000;
 
@@ -32,9 +33,12 @@ function unwrap<T>(response: unknown): T {
 export function useRouteDetailsQuery(routeId: string | undefined) {
   // The token lets a custom route (only readable by its own driver) resolve too.
   const { token } = useAuth() as { token: string | null };
+  const call = useAuthedRequest();
   return useQuery({
     queryKey: qk.route(routeId ?? ''),
-    queryFn: async () => unwrap<RouteDetails>(await api.getRouteById(routeId as string, token)),
+    queryFn: async () => unwrap<RouteDetails>(token
+      ? await call((t: string) => api.getRouteById(routeId as string, t))
+      : await api.getRouteById(routeId as string, token)),
     enabled: !!routeId,
     staleTime: FIVE_MINUTES,
     retry: false,

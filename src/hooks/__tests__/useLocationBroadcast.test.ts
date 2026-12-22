@@ -111,7 +111,7 @@ describe('throttle', () => {
     await waitFor(() => expect(mockWatchPositionAsync).toHaveBeenCalled());
 
     act(() => fireFix(6.9271, 79.8612));
-    expect(mockEmitLocation).toHaveBeenCalledWith('b1', 'r1', 6.9271, 79.8612, expect.any(Function), null, expect.any(Number), null);
+    expect(mockEmitLocation).toHaveBeenCalledWith('b1', 'r1', 6.9271, 79.8612, expect.any(Function), null, expect.any(Number), null, undefined);
   });
 
   it('skips a fix that arrives too soon and too close', async () => {
@@ -144,7 +144,7 @@ describe('throttle', () => {
     jest.setSystemTime(5000);
     act(() => fireFix(6.93, 79.87)); // several km away — comfortably over the min distance
 
-    expect(mockEmitLocation).toHaveBeenCalledWith('b1', 'r1', 6.93, 79.87, expect.any(Function), null, expect.any(Number), null);
+    expect(mockEmitLocation).toHaveBeenCalledWith('b1', 'r1', 6.93, 79.87, expect.any(Function), null, expect.any(Number), null, undefined);
     jest.useRealTimers();
   });
 });
@@ -180,7 +180,7 @@ describe('heading', () => {
 
     act(() => watchCallback?.({ coords: { latitude: 6.9271, longitude: 79.8612, heading: 45, speed: 6 } }));
     expect(result.current.lastFix?.heading).toBe(45);
-    expect(mockEmitLocation).toHaveBeenCalledWith('b1', 'r1', 6.9271, 79.8612, expect.any(Function), 45, expect.any(Number), 6);
+    expect(mockEmitLocation).toHaveBeenCalledWith('b1', 'r1', 6.9271, 79.8612, expect.any(Function), 45, expect.any(Number), 6, undefined);
   });
 
   it('emits no heading while stopped', async () => {
@@ -188,7 +188,7 @@ describe('heading', () => {
     await waitFor(() => expect(mockWatchPositionAsync).toHaveBeenCalled());
 
     act(() => watchCallback?.({ coords: { latitude: 6.9271, longitude: 79.8612, heading: 45, speed: 0.2 } }));
-    expect(mockEmitLocation).toHaveBeenCalledWith('b1', 'r1', 6.9271, 79.8612, expect.any(Function), null, expect.any(Number), 0.2);
+    expect(mockEmitLocation).toHaveBeenCalledWith('b1', 'r1', 6.9271, 79.8612, expect.any(Function), null, expect.any(Number), 0.2, undefined);
   });
 });
 
@@ -201,7 +201,7 @@ describe('speed', () => {
 
     act(() => watchCallback?.({ coords: { latitude: 6.9271, longitude: 79.8612, heading: 90, speed: 12.5 } }));
     expect(result.current.lastFix?.speed).toBe(12.5);
-    expect(mockEmitLocation).toHaveBeenCalledWith('b1', 'r1', 6.9271, 79.8612, expect.any(Function), 90, expect.any(Number), 12.5);
+    expect(mockEmitLocation).toHaveBeenCalledWith('b1', 'r1', 6.9271, 79.8612, expect.any(Function), 90, expect.any(Number), 12.5, undefined);
   });
 
   it('emits no speed when the platform reports none (-1 on iOS)', async () => {
@@ -209,7 +209,7 @@ describe('speed', () => {
     await waitFor(() => expect(mockWatchPositionAsync).toHaveBeenCalled());
 
     act(() => watchCallback?.({ coords: { latitude: 6.9271, longitude: 79.8612, speed: -1 } }));
-    expect(mockEmitLocation).toHaveBeenCalledWith('b1', 'r1', 6.9271, 79.8612, expect.any(Function), null, expect.any(Number), null);
+    expect(mockEmitLocation).toHaveBeenCalledWith('b1', 'r1', 6.9271, 79.8612, expect.any(Function), null, expect.any(Number), null, undefined);
   });
 });
 
@@ -247,7 +247,7 @@ describe('offline buffer', () => {
       stateListener({ status: 'connected' });
     });
 
-    expect(mockEmitLocation).toHaveBeenCalledWith('b1', 'r1', 6.9271, 79.8612, expect.any(Function), null, expect.any(Number), null);
+    expect(mockEmitLocation).toHaveBeenCalledWith('b1', 'r1', 6.9271, 79.8612, expect.any(Function), null, expect.any(Number), null, undefined);
     expect(result.current.bufferedCount).toBe(0);
   });
 

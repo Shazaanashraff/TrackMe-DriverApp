@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, Text, ActivityIndicator, StyleSheet } from 'react-native';
+import { Text, ActivityIndicator, StyleSheet } from 'react-native';
+import PressableScale from './PressableScale';
 import { theme } from '../../theme';
 
 const VARIANTS = {
@@ -10,12 +11,13 @@ const VARIANTS = {
   },
   secondary: {
     bg: theme.color.surface.field,
-    pressedBg: theme.color.surface.field,
+    // A shade darker while held, so the press shows (it used to match bg).
+    pressedBg: theme.color.border.hairline,
     text: theme.color.text.primary,
   },
   danger: {
     bg: theme.color.danger.main,
-    pressedBg: theme.color.danger.main,
+    pressedBg: theme.color.danger.text,
     text: theme.color.white,
   },
 };
@@ -34,7 +36,7 @@ const PrimaryButton = ({
   const isDisabled = loading || disabled;
 
   return (
-    <Pressable
+    <PressableScale
       testID={testID}
       onPress={onPress}
       disabled={isDisabled}
@@ -52,7 +54,7 @@ const PrimaryButton = ({
       ) : (
         <Text style={[styles.text, { color: v.text }, textStyle]}>{title}</Text>
       )}
-    </Pressable>
+    </PressableScale>
   );
 };
 

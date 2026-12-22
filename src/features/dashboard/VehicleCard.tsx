@@ -61,7 +61,7 @@ export default function VehicleCard({ vehicle }: Props) {
         <StatusPill
           testID="vehicle-privacy-pill"
           label={isPrivate ? 'Private' : 'Public'}
-          variant={isPrivate ? 'warn' : 'live'}
+          variant={isPrivate ? 'warn' : 'neutral'}
         />
       </View>
     </View>
