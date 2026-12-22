@@ -8,7 +8,7 @@ import {
   startReplayOnReconnect,
   getTrackingTarget,
 } from './locationDispatch';
-import { usableHeading } from '../helpers/locationUtils';
+import { usableHeading, usableSpeed } from '../helpers/locationUtils';
 import { restoreRecording } from './routeRecorder';
 
 export const LOCATION_TASK_NAME = 'trackme-driver-location';
@@ -56,6 +56,7 @@ export async function handleBackgroundLocations(locations: TaskLocation[]): Prom
       timestamp: location.timestamp ?? Date.now(),
       accuracy: location.coords.accuracy,
       heading: usableHeading(location.coords),
+      speed: usableSpeed(location.coords),
     });
   });
 }

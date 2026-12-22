@@ -13,7 +13,7 @@ import {
   subscribeToFixes,
   subscribeToLostConnection,
 } from '../services/locationDispatch';
-import { LocationFix, usableHeading } from '../helpers/locationUtils';
+import { LocationFix, usableHeading, usableSpeed } from '../helpers/locationUtils';
 
 export type LocationPermissionStatus = 'granted' | 'denied' | 'undetermined';
 
@@ -111,6 +111,7 @@ export function useLocationBroadcast({
           timestamp: Date.now(),
           accuracy: location.coords.accuracy,
           heading: usableHeading(location.coords),
+          speed: usableSpeed(location.coords),
         });
       }
     );

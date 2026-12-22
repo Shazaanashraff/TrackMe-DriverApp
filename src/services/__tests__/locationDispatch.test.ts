@@ -52,7 +52,22 @@ describe('throttle', () => {
       79.8612,
       expect.any(Function),
       undefined,
-      1000
+      1000,
+      undefined
+    );
+  });
+
+  it('passes the speed through to the socket', () => {
+    dispatchFix({ ...fix(6.9271, 79.8612, 1000), heading: 45, speed: 9.5 });
+    expect(mockEmitLocation).toHaveBeenCalledWith(
+      'VH-1',
+      'R-1',
+      6.9271,
+      79.8612,
+      expect.any(Function),
+      45,
+      1000,
+      9.5
     );
   });
 
@@ -93,6 +108,19 @@ describe('keepalive', () => {
 
     jest.advanceTimersByTime(MAX_INTERVAL_MS);
     expect(mockEmitLocation).toHaveBeenCalledTimes(3);
+  });
+
+  it('re-sends a parked vehicle as stopped, not at the speed it last moved at', () => {
+    dispatchFix({ ...fix(6.9271, 79.8612, 1000), speed: 12 });
+    jest.advanceTimersByTime(MAX_INTERVAL_MS);
+    expect(mockEmitLocation).toHaveBeenCalledTimes(2);
+    expect(mockEmitLocation.mock.calls[1][7]).toBe(0);
+  });
+
+  it('keeps a missing speed missing on the re-send', () => {
+    dispatchFix(fix(6.9271, 79.8612, 1000));
+    jest.advanceTimersByTime(MAX_INTERVAL_MS);
+    expect(mockEmitLocation.mock.calls[1][7]).toBeUndefined();
   });
 
   it('does not fire while real fixes keep arriving', () => {

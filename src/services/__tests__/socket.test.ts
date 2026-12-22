@@ -79,6 +79,39 @@ describe('emitLocation', () => {
     expect(payload).not.toHaveProperty('heading');
   });
 
+  it('sends the speed when one is given', () => {
+    const { connectSocket, emitLocation } = getModule();
+    connectSocket('tok');
+
+    emitLocation('vehicle-1', 'route-1', 6.9, 79.8, jest.fn(), null, null, 11.2);
+
+    expect(mockSocket.emit).toHaveBeenCalledWith(
+      'driver:location',
+      { vehicleId: 'vehicle-1', routeId: 'route-1', lat: 6.9, lng: 79.8, speed: 11.2 },
+      expect.any(Function)
+    );
+  });
+
+  it('sends a speed of 0 for a stopped vehicle', () => {
+    const { connectSocket, emitLocation } = getModule();
+    connectSocket('tok');
+
+    emitLocation('vehicle-1', 'route-1', 6.9, 79.8, jest.fn(), null, null, 0);
+
+    expect(mockSocket.emit.mock.calls[0][1]).toMatchObject({ speed: 0 });
+  });
+
+  it('leaves speed out of the payload when it is missing or negative', () => {
+    const { connectSocket, emitLocation } = getModule();
+    connectSocket('tok');
+
+    emitLocation('vehicle-1', 'route-1', 6.9, 79.8, jest.fn(), null, null, null);
+    emitLocation('vehicle-1', 'route-1', 6.9, 79.8, jest.fn(), null, null, -1);
+
+    expect(mockSocket.emit.mock.calls[0][1]).not.toHaveProperty('speed');
+    expect(mockSocket.emit.mock.calls[1][1]).not.toHaveProperty('speed');
+  });
+
   it("sends the fix's timestamp so the backend can drop a re-sent older fix", () => {
     const { connectSocket, emitLocation } = getModule();
     connectSocket('tok');
